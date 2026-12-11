@@ -1,0 +1,24 @@
+﻿{% extends "base.html" %}
+{% block title %}Booking Receipt #{{ booking.id }} - {{ brand }}{% endblock %}
+{% block content %}
+  <div class="card" style="max-width:640px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+      <h2 style="margin:0;">Booking Receipt #{{ booking.id }}</h2>
+      <button type="button" onclick="window.print()">Print Receipt</button>
+    </div>
+    <hr style="border:none; border-top:1px solid #e5e7eb; margin:14px 0;" />
+    <p><strong>Trek:</strong> {{ trek.title }} ({{ trek.region }})</p>
+    <p><strong>Departure Batch:</strong> {{ batch.start_date if batch else "Flexible / Assigned" }}</p>
+    <p><strong>Trekker Name:</strong> {{ booking.trekker_name }}</p>
+    <p><strong>Phone:</strong> {{ booking.trekker_phone }}</p>
+    <p><strong>Amount:</strong> &#8377;{{ trek.price_inr }}</p>
+    <p><strong>Status:</strong> <strong>{{ booking.status }}</strong></p>
+    {% if booking.razorpay_order_id %}
+      <p class="meta"><strong>Order Ref:</strong> {{ booking.razorpay_order_id }}</p>
+    {% endif %}
+    <div style="margin-top:16px; display:flex; gap:14px; flex-wrap:wrap;">
+      <a href="/my-bookings" style="text-decoration:none; font-weight:600; color:#0f766e;">Manage Bookings</a>
+      <a href="/" style="text-decoration:none; font-weight:600; color:#0f766e;">Back to Catalog</a>
+    </div>
+  </div>
+{% endblock %}

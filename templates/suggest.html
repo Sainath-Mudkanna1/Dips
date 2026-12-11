@@ -1,0 +1,123 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suggest a Trek | {{ brand or "Himyagiri Ventures" }}</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+body { background: #f8faf9; color: #0f2537; }
+header {
+    background: #ffffff; padding: 16px 7%; display: flex; justify-content: space-between;
+    align-items: center; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(15, 37, 55, 0.08); gap: 16px;
+}
+.logo { font-size: 22px; font-weight: bold; color: #c98224; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+nav { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+nav a { text-decoration: none; color: #1f3547; font-size: 14px; font-weight: 600; }
+nav a:hover { color: #c98224; }
+.hero-strip {
+    background: linear-gradient(rgba(15, 37, 55, 0.75), rgba(15, 37, 55, 0.88)),
+    url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1800") center/cover no-repeat;
+    color: #ffffff; padding: 48px 7%; text-align: center;
+}
+.hero-strip h1 { font-size: clamp(28px, 4vw, 44px); margin: 10px 0; }
+.hero-strip p { color: #dce6ee; max-width: 640px; margin: 0 auto; line-height: 1.6; }
+.wrap { max-width: 1120px; margin: 36px auto 60px; padding: 0 7%; }
+.matcher-box {
+    background: #ffffff; border-radius: 14px; padding: 24px;
+    box-shadow: 0 6px 20px rgba(15, 37, 55, 0.07); margin-bottom: 30px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: end;
+}
+.matcher-box label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 6px; color: #1f3547; }
+.matcher-box input, .matcher-box select {
+    width: 100%; padding: 11px 13px; border: 1px solid #d2dde7; border-radius: 8px; font-size: 14px;
+}
+.btn-orange {
+    background: #c98224; color: #ffffff; border: none; padding: 12px 18px;
+    border-radius: 8px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block;
+}
+.btn-orange:hover { background: #ab6b16; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.card {
+    background: #ffffff; border-radius: 14px; padding: 22px;
+    box-shadow: 0 5px 18px rgba(15, 37, 55, 0.06); border-top: 4px solid #c98224;
+}
+.card h3 { font-size: 20px; margin: 8px 0; }
+.card p { color: #4c6070; font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
+.meta { font-size: 13px; color: #a86512; font-weight: bold; }
+.foot-row { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eef2f5; padding-top: 14px; }
+footer { background: #0f2537; color: #c6d4df; text-align: center; padding: 26px 7%; font-size: 13px; }
+@media (max-width: 900px) { .matcher-box, .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+    <a href="/" class="logo">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand or 'Himyagiri Ventures' }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;" onerror="this.style.display='none'">
+        <span>{{ brand or "Himyagiri Ventures" }}</span>
+    </a>
+    <nav>
+        <a href="/">Home</a>
+        <a href="/#treks">Explore Treks</a>
+        <a href="/our-story">Our Story</a>
+        <a href="/my-bookings">My Bookings</a>
+        <a href="/policies">Policies</a>
+    </nav>
+</header>
+
+<section class="hero-strip">
+    <small style="color:#f3b85b;letter-spacing:2.5px;font-weight:bold;">TAILORED TRAIL MATCHER</small>
+    <h1>Find a Trek That Fits Your Pace &amp; Budget</h1>
+    <p>Set your maximum days, budget in INR, and preferred grade to narrow down matching departures.</p>
+</section>
+
+<div class="wrap">
+    <form class="matcher-box" method="post" action="/suggest">
+        <div>
+            <label for="max_days">Max Days</label>
+            <input id="max_days" name="max_days" type="number" min="1" max="30" value="{{ max_days or 7 }}">
+        </div>
+        <div>
+            <label for="max_budget">Max Budget (&#8377;)</label>
+            <input id="max_budget" name="max_budget" type="number" min="500" step="500" value="{{ max_budget or 15000 }}">
+        </div>
+        <div>
+            <label for="difficulty">Difficulty</label>
+            <select id="difficulty" name="difficulty">
+                <option value="">Any Difficulty</option>
+                <option value="Easy-Moderate" {% if difficulty == "Easy-Moderate" %}selected{% endif %}>Easy-Moderate</option>
+                <option value="Moderate" {% if difficulty == "Moderate" %}selected{% endif %}>Moderate</option>
+                <option value="Challenging" {% if difficulty == "Challenging" %}selected{% endif %}>Challenging</option>
+            </select>
+        </div>
+        <div>
+            <button type="submit" class="btn-orange" style="width:100%;">Show Matches</button>
+        </div>
+    </form>
+
+    {% if matches %}
+    <div class="grid">
+        {% for t in matches %}
+        <div class="card">
+            <div class="meta">{{ t.region }} &bull; {{ t.duration_days }} Days &bull; {{ t.altitude_ft }} FT</div>
+            <h3>{{ t.title }}</h3>
+            <p>{{ t.summary }}</p>
+            <div class="foot-row">
+                <strong style="font-size:19px;color:#0f2537;">&#8377;{{ t.price_inr }}</strong>
+                <a href="/trek/{{ t.id }}" class="btn-orange" style="padding:8px 14px;font-size:13px;">View Trek</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card" style="text-align:center;">
+        <h3>No treks matched yet</h3>
+        <p>Adjust your day count, budget, or difficulty above and click <strong>Show Matches</strong>.</p>
+    </div>
+    {% endif %}
+</div>
+
+<footer>&copy; 2026 {{ brand or "Himyagiri Ventures" }}. All rights reserved.</footer>
+</body>
+</html>

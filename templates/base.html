@@ -1,0 +1,37 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}{{ brand }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div>
+        <a class="brand-logo" href="/">{{ brand }}</a>
+        <p class="tagline">Mountain Expeditions &bull; Guided Treks &bull; Instant Booking</p>
+      </div>
+      <nav class="nav-links">
+        <a href="/">Treks</a>
+        <a href="/suggest">Suggest Trek</a>
+        <a href="/my-bookings">My Bookings</a>
+        <a href="/policies">Policies</a>
+        <a href="/admin">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <span>{{ brand }} &bull; <a href="/policies" style="color:inherit;">Policies &amp; FAQ</a> &bull; <a href="/my-bookings" style="color:inherit;">Manage Booking</a></span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/trek_ui.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

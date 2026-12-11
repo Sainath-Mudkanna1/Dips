@@ -1,0 +1,28 @@
+﻿{% extends "base.html" %}
+{% block title %}Policies &amp; Readiness - {{ brand }}{% endblock %}
+{% block content %}
+  <div class="card" style="margin-bottom:20px;">
+    <h2 style="margin-top:0;">{{ brand }} &mdash; Trek Policies &amp; Readiness</h2>
+    <p class="meta" style="margin:0;">Review batch seat rules, cancellations, altitude safety expectations, and gear essentials before booking.</p>
+  </div>
+
+  <div style="display:grid; gap:18px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));">
+    <div class="card">
+      <h3 style="margin-top:0;">Bookings, Seats &amp; Cancellations</h3>
+      <ul style="padding-left:18px; margin:0;">
+        <li style="margin-bottom:6px;">Selecting a departure batch reserves a seat immediately upon order creation.</li>
+        <li style="margin-bottom:6px;">Cancelling a booking on <strong>My Bookings</strong> marks it <code>CANCELLED</code> and restores the batch seat once.</li>
+        <li style="margin-bottom:6px;">Keep your booking ID and receipt handy for check-in and support lookup.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Altitude &amp; Trail Readiness</h3>
+      <ul style="padding-left:18px; margin:0;">
+        <li style="margin-bottom:6px;">Follow gradual ascent pacing and report headache, dizziness, or breathlessness early.</li>
+        <li style="margin-bottom:6px;">Bring layered thermal clothing, sturdy grip footwear, hydration bottles, and personal medicines.</li>
+        <li style="margin-bottom:6px;">Respect mountain weather updates and follow trek-leader route decisions.</li>
+      </ul>
+    </div>
+  </div>
+{% endblock %}

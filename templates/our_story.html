@@ -1,0 +1,505 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Story | {{ brand }} — Trek · Travel · Explore</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: #f8faf9;
+    color: #0f2537;
+}
+
+/* NAVBAR */
+
+header {
+    background: #ffffff;
+    padding: 16px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(15, 37, 55, 0.08);
+    gap: 16px;
+}
+
+.brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: #0f2537;
+    font-weight: bold;
+    font-size: 20px;
+}
+
+.brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid #c98224;
+    background: #0f2537;
+    color: #e6a23c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+nav {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+nav a {
+    text-decoration: none;
+    color: #1f3547;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+nav a:hover {
+    color: #c98224;
+}
+
+.cta-orange {
+    background: #c98224;
+    color: #ffffff !important;
+    padding: 10px 20px;
+    border-radius: 25px;
+    font-weight: bold;
+    text-decoration: none;
+    display: inline-block;
+    border: none;
+    cursor: pointer;
+    transition: background 0.25s ease;
+}
+
+.cta-orange:hover {
+    background: #ab6b16;
+}
+
+/* HERO */
+
+.story-hero {
+    min-height: 430px;
+    background:
+    linear-gradient(rgba(15, 37, 55, 0.72), rgba(15, 37, 55, 0.84)),
+    url("https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1800")
+    center/cover no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #ffffff;
+    padding: 60px 7%;
+}
+
+.story-hero small {
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #f3b85b;
+    font-weight: bold;
+    display: block;
+    margin-bottom: 12px;
+}
+
+.story-hero h1 {
+    font-size: clamp(32px, 5vw, 54px);
+    line-height: 1.15;
+    max-width: 820px;
+    margin: 0 auto 18px;
+}
+
+.story-hero p {
+    max-width: 680px;
+    margin: 0 auto 24px;
+    color: #e2ebf2;
+    line-height: 1.7;
+    font-size: 16px;
+}
+
+.hero-actions {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.ghost-light {
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    color: #ffffff;
+    padding: 10px 20px;
+    border-radius: 25px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* SECTIONS */
+
+.section {
+    padding: 65px 7%;
+}
+
+.section-alt {
+    background:
+    linear-gradient(rgba(238, 243, 246, 0.93), rgba(238, 243, 246, 0.96)),
+    url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1800")
+    center/cover no-repeat;
+}
+
+.container {
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+.eyebrow {
+    color: #c98224;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: block;
+}
+
+h2 {
+    font-size: clamp(26px, 3.8vw, 38px);
+    color: #0f2537;
+    margin-bottom: 14px;
+}
+
+h3 {
+    font-size: 20px;
+    color: #0f2537;
+    margin-bottom: 10px;
+}
+
+p {
+    line-height: 1.75;
+    color: #2b3f4e;
+    margin-bottom: 14px;
+}
+
+blockquote {
+    border-left: 4px solid #c98224;
+    background: #ffffff;
+    padding: 16px 20px;
+    margin: 18px 0 22px;
+    border-radius: 0 10px 10px 0;
+    font-style: italic;
+    color: #0f2537;
+    box-shadow: 0 4px 14px rgba(15, 37, 55, 0.05);
+}
+
+.ceo-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border: 1px solid #dde6ec;
+    border-left: 5px solid #c98224;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 24px 0 32px;
+}
+
+.ceo-role {
+    color: #c98224;
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* PROMISE GRID */
+
+.promise-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+    margin-top: 28px;
+}
+
+.promise-card {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 6px 20px rgba(15, 37, 55, 0.07);
+    border-top: 4px solid #c98224;
+}
+
+.promise-symbol {
+    font-size: 22px;
+    color: #c98224;
+    font-weight: bold;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.closing-card {
+    margin-top: 34px;
+    background: #0f2537;
+    color: #ffffff;
+    border-radius: 16px;
+    padding: 32px 28px;
+    text-align: center;
+}
+
+.closing-card h3 {
+    color: #f3b85b;
+    margin-bottom: 10px;
+}
+
+.closing-card p {
+    color: #dce6ee;
+    max-width: 680px;
+    margin: 0 auto 20px;
+}
+
+/* FOOTER */
+
+footer {
+    background:
+    linear-gradient(rgba(15, 37, 55, 0.94), rgba(10, 24, 36, 0.98)),
+    url("https://images.unsplash.com/photo-1472396961693-142e6e269027?w=1800")
+    center/cover no-repeat;
+    color: #ffffff;
+    padding: 55px 7% 28px;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+    max-width: 1180px;
+    margin: 0 auto;
+}
+
+footer h3 {
+    color: #f3b85b;
+    font-size: 16px;
+    margin-bottom: 14px;
+}
+
+footer p, footer a {
+    color: #c6d4df;
+    text-decoration: none;
+    font-size: 14px;
+    line-height: 1.9;
+}
+
+footer a:hover {
+    color: #f3b85b;
+}
+
+.search-keywords {
+    max-width: 1180px;
+    margin: 28px auto 0;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 12px;
+    color: #9cb0c0;
+    line-height: 1.7;
+}
+
+.copyright {
+    max-width: 1180px;
+    margin: 18px auto 0;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    text-align: center;
+    font-size: 13px;
+    color: #c6d4df;
+}
+
+@media (max-width: 900px) {
+    .promise-grid {
+        grid-template-columns: 1fr;
+    }
+    .footer-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    nav {
+        gap: 12px;
+    }
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <a href="/" class="brand-lockup">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:42px; width:auto; object-fit:contain; border-radius:6px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
+        <span class="brand-mark" style="display:none;">H</span>
+        <span>{{ brand }}</span>
+    </a>
+
+    <nav>
+        <a href="/">Home</a>
+        <a href="/#treks">Explore</a>
+        <a href="/our-story">Our Story</a>
+        <a href="/policies">Our Promise</a>
+        <a href="/my-bookings">My Bookings</a>
+        <a href="/#treks" class="cta-orange">Explore All Trips</a>
+    </nav>
+</header>
+
+<section class="story-hero">
+    <div class="container">
+        <small>{{ brand|upper }} · TREK · TRAVEL · EXPLORE</small>
+        <h1>Under the Full Moon, Every Journey Shines Brighter.</h1>
+        <p>Not just a journey. A journey back to your soul.</p>
+        <div class="hero-actions">
+            <a href="/#treks" class="cta-orange">Explore All Trips</a>
+            <a href="#promise" class="ghost-light">Our Promise</a>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="story">
+    <div class="container">
+        <span class="eyebrow">ABOUT {{ brand|upper }}</span>
+        <h2>A Journey That Begins Within</h2>
+        <blockquote>“Every journey begins with a feeling.”</blockquote>
+        <p>We believe the mountains are more than destinations. They are places that invite us to slow down, find perspective and discover the stories waiting within us.</p>
+
+        <div class="ceo-banner">
+            <div>
+                <span class="ceo-role">Chief Executive Officer</span>
+                <h3 style="margin:4px 0 0;">Dipali Mudkanna</h3>
+            </div>
+            <a href="/#treks" class="cta-orange">Explore All Trips</a>
+        </div>
+
+        <span class="eyebrow">DRIVEN BY PURPOSE</span>
+        <h2>It Started With a Love for the Mountains</h2>
+        <p>For {{ brand }}, that feeling was born in the mountains.</p>
+        <p>Growing up close to the Himalayas, the mountains were experienced not just as beautiful landscapes, but as a way of life: quiet villages, long trails, simple people, sacred places, changing seasons, and the feeling of being truly alive.</p>
+        <p>Over time, a clear truth emerged:</p>
+        <p>People don’t just travel to see places. They travel to find a part of themselves.<br>And that thought became the beginning of this journey.</p>
+        <p>What started as a passion for exploring the Himalayas slowly became a dream: to create journeys that were more meaningful than ordinary holidays.</p>
+
+        <span class="eyebrow" style="margin-top:26px;">FROM ONE DREAM TO MANY JOURNEYS</span>
+        <h2>More Than a Trip. A Story to Carry.</h2>
+        <p>Journeys where you don’t simply tick a destination off your list. You walk through forests. You sit under stars. You meet people who live differently. You hear the silence of the mountains. You challenge yourself. You laugh with strangers who become friends.</p>
+        <p>And somewhere between the trail and the destination, you reconnect with yourself.</p>
+        <blockquote>“Travel should change you, not just your location.”</blockquote>
+        <p>With every trek, every road trip, every spiritual journey and every traveller who trusts us, that belief grows stronger.</p>
+        <p>There are difficult days too: long journeys, unpredictable weather, challenging trails, operational struggles and countless lessons. But every time a traveller returns with a smile, every time someone says “This was more than a trip,” we remember why we began.</p>
+        <p>We travel for experiences. For stories. For friendships. For adventure. For peace. And sometimes, simply to breathe again.</p>
+        <p>The mountains don't just change the view. They change the way we see.</p>
+
+        <span class="eyebrow" style="margin-top:26px;">LEADERSHIP BELIEF</span>
+        <h2>A Journey Back to Yourself</h2>
+        <blockquote>“The greatest journeys don’t always take us somewhere new. Sometimes, they bring us back to ourselves.”</blockquote>
+        <p>From the trails of the Himalayas to sacred journeys, from remote villages to unforgettable adventures, our purpose remains the same: to create journeys that stay with you long after the journey ends.</p>
+        <p>Destinations eventually become memories. But how a journey made you feel, that stays forever.</p>
+    </div>
+</section>
+
+<section class="section section-alt" id="promise">
+    <div class="container">
+        <span class="eyebrow">WHAT GUIDES EVERY JOURNEY</span>
+        <h2>Our Promise to the Mountains &amp; You</h2>
+        <p>Every experience we create is shaped by care for our travellers, respect for the mountains and a belief in travel with meaning.</p>
+
+        <div class="promise-grid">
+            <div class="promise-card">
+                <span class="promise-symbol">&#10010;</span>
+                <h3>Uncompromising Safety</h3>
+                <p>We put responsible planning, trained trek leaders, clear briefings and traveller wellbeing at the heart of every adventure. Specific safety provisions depend on the route and itinerary.</p>
+            </div>
+
+            <div class="promise-card">
+                <span class="promise-symbol">&#9752;</span>
+                <h3>Eco-Conscious Travel</h3>
+                <p>We encourage low-impact travel, responsible waste practices, reduced single-use plastics and respect for the fragile places and communities we visit.</p>
+            </div>
+
+            <div class="promise-card">
+                <span class="promise-symbol">&#10022;</span>
+                <h3>Soul-Healing Experiences</h3>
+                <p>We believe in thoughtfully planned small-group journeys that make room for connection with nature, local culture, fellow travellers and yourself.</p>
+            </div>
+        </div>
+
+        <div class="closing-card">
+            <h3>{{ brand }} · TREK · TRAVEL · EXPLORE</h3>
+            <p>Not just a journey. A journey back to your soul.</p>
+            <a href="/#treks" class="cta-orange">Explore All Trips</a>
+        </div>
+    </div>
+</section>
+
+<footer id="contact">
+    <div class="footer-grid">
+        <div>
+            <h3>{{ brand }}</h3>
+            <p>Trek · Travel · Explore</p>
+            <p>Not just a journey. A journey back to your soul.</p>
+        </div>
+
+        <div>
+            <h3>Navigate</h3>
+            <p><a href="/">Home</a></p>
+            <p><a href="/our-story">Our Story</a></p>
+            <p><a href="/#treks">Explore All Trips</a></p>
+            <p><a href="/policies">Our Promise</a></p>
+            <p><a href="/my-bookings">My Bookings</a></p>
+        </div>
+
+        <div>
+            <h3>Popular Searches</h3>
+            <p><a href="/#treks">Himalayan Treks in India</a></p>
+            <p><a href="/#treks">Winter Snow Treks</a></p>
+            <p><a href="/#treks">Sahyadri Weekend Treks</a></p>
+            <p><a href="/suggest">Guided Trek Suggestions</a></p>
+        </div>
+
+        <div>
+            <h3>Contact</h3>
+            <p>Email: hello@himyagiriventure.in</p>
+            <p>Phone: +91 98765 43210</p>
+            <p><a href="/#treks" class="cta-orange" style="margin-top:8px;">Explore All Trips</a></p>
+        </div>
+    </div>
+
+    <div class="search-keywords">
+        <strong>Explore by Search:</strong> Himalayan trekking expeditions, high-altitude treks in Himachal Pradesh and Uttarakhand, weekend adventure treks, small-group mountain tours, safe guided treks, eco-friendly mountain travel, and online trek batch booking.
+    </div>
+
+    <div class="copyright">
+        &copy; 2026 {{ brand }}. All rights reserved.
+    </div>
+</footer>
+
+</body>
+</html>
+

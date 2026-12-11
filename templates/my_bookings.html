@@ -1,0 +1,81 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Bookings | {{ brand or "Himyagiri Ventures" }}</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+body { background: #f8faf9; color: #0f2537; }
+header {
+    background: #ffffff; padding: 16px 7%; display: flex; justify-content: space-between;
+    align-items: center; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(15, 37, 55, 0.08); gap: 16px;
+}
+.logo { font-size: 22px; font-weight: bold; color: #c98224; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+nav { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+nav a { text-decoration: none; color: #1f3547; font-size: 14px; font-weight: 600; }
+nav a:hover { color: #c98224; }
+.wrap { max-width: 960px; margin: 40px auto 64px; padding: 0 7%; }
+.box { background: #ffffff; border-radius: 14px; padding: 24px; box-shadow: 0 6px 20px rgba(15, 37, 55, 0.07); margin-bottom: 24px; }
+.box h1 { font-size: 28px; margin-bottom: 10px; }
+.box p { color: #4c6070; font-size: 14px; margin-bottom: 16px; }
+.lookup-form { display: flex; gap: 12px; flex-wrap: wrap; }
+.lookup-form input { flex: 1; min-width: 200px; padding: 11px 14px; border: 1px solid #d2dde7; border-radius: 8px; font-size: 14px; }
+.btn-orange { background: #c98224; color: #ffffff; border: none; padding: 11px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; }
+.btn-orange:hover { background: #ab6b16; }
+.booking-item { border-top: 1px solid #eef2f5; padding: 16px 0; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: center; }
+.status-pill { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; background: #fff3e0; color: #a86512; }
+footer { background: #0f2537; color: #c6d4df; text-align: center; padding: 26px 7%; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+    <a href="/" class="logo">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand or 'Himyagiri Ventures' }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;" onerror="this.style.display='none'">
+        <span>{{ brand or "Himyagiri Ventures" }}</span>
+    </a>
+    <nav>
+        <a href="/">Home</a>
+        <a href="/#treks">Explore Treks</a>
+        <a href="/our-story">Our Story</a>
+        <a href="/suggest">Suggest Trek</a>
+        <a href="/policies">Policies</a>
+    </nav>
+</header>
+
+<div class="wrap">
+    <div class="box">
+        <h1>My Bookings</h1>
+        <p>Look up your trek reservations using the 10-digit phone number entered during booking.</p>
+        <form class="lookup-form" method="get" action="/my-bookings">
+            <input type="tel" name="phone" pattern="[0-9]{10}" value="{{ phone or '' }}" placeholder="Enter 10-digit phone number" required>
+            <button type="submit" class="btn-orange">Find Bookings</button>
+        </form>
+    </div>
+
+    {% if bookings is defined and bookings %}
+    <div class="box">
+        <h2 style="margin-bottom:8px;">Reservations for {{ phone }}</h2>
+        {% for b in bookings %}
+        <div class="booking-item">
+            <div>
+                <strong>Booking #{{ b.id }}</strong> &mdash; {{ b.trekker_name }}
+                <div style="font-size:13px;color:#526675;margin-top:4px;">Status: <span class="status-pill">{{ b.status }}</span></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <a href="/receipt/{{ b.id }}" class="btn-orange" style="padding:8px 14px;font-size:13px;">Receipt</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% elif phone %}
+    <div class="box">
+        <p style="margin:0;">No bookings found for <strong>{{ phone }}</strong>.</p>
+    </div>
+    {% endif %}
+</div>
+
+<footer>&copy; 2026 {{ brand or "Himyagiri Ventures" }}. All rights reserved.</footer>
+</body>
+</html>

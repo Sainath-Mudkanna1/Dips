@@ -1,0 +1,936 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ brand }} | Adventure &amp; Travel</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: #f8faf9;
+    color: #17231e;
+}
+
+/* NAVBAR */
+
+header {
+    background: white;
+    padding: 18px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px #00000010;
+}
+
+.logo {
+    font-size: 27px;
+    font-weight: bold;
+    color: #c98224;
+    text-decoration: none;
+}
+
+nav {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+}
+
+nav a {
+    text-decoration: none;
+    color: #333;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #ab6b16;
+}
+
+.login {
+    background: #c98224;
+    color: white !important;
+    padding: 11px 20px;
+    border-radius: 25px;
+}
+
+/* HERO */
+
+.hero {
+    min-height: 570px;
+    background:
+    linear-gradient(#0007, #0008),
+    url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1800")
+    center/cover no-repeat;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: white;
+    padding: 50px 20px;
+}
+
+.hero-content {
+    max-width: 850px;
+}
+
+.hero small {
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #d4f5df;
+}
+
+.hero h1 {
+    font-size: clamp(42px, 7vw, 75px);
+    margin: 22px 0;
+    line-height: 1.1;
+}
+
+.hero p {
+    font-size: 18px;
+    line-height: 1.7;
+    margin-bottom: 30px;
+}
+
+.search-box {
+    background: white;
+    padding: 8px;
+    border-radius: 50px;
+    display: flex;
+    max-width: 550px;
+    margin: auto;
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 20px;
+    border: none;
+    outline: none;
+    font-size: 15px;
+    color: #17231e;
+}
+
+.search-box button {
+    background: #c98224;
+    color: white;
+    border: none;
+    padding: 14px 27px;
+    border-radius: 40px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+/* CATEGORY */
+
+.categories {
+    padding: 45px 7%;
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.categories button {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 30px;
+    padding: 13px 24px;
+    cursor: pointer;
+    transition: .3s;
+    color: #17231e;
+}
+
+.categories button:hover,
+.categories button.active {
+    background: #c98224;
+    color: white;
+    border-color: #c98224;
+}
+
+/* SECTION WITH BACKGROUND IMAGE LAYER */
+
+.section {
+    position: relative;
+    padding: 55px 7%;
+    overflow: hidden;
+}
+
+.section-bg-treks {
+    background:
+    linear-gradient(rgba(248, 250, 249, 0.90), rgba(248, 250, 249, 0.94)),
+    url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1800")
+    center/cover fixed no-repeat;
+}
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.section-heading small {
+    color: #ab6b16;
+    letter-spacing: 3px;
+}
+
+.section-heading h2 {
+    font-size: 36px;
+    margin: 15px 0;
+}
+
+.section-heading p {
+    color: #55645e;
+}
+
+/* FILTER */
+
+.filters {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+}
+
+.filters select {
+    padding: 12px 18px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: white;
+    min-width: 180px;
+    color: #17231e;
+}
+
+/* TREK CARDS */
+
+.trek-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px #0000000c;
+    transition: .3s;
+}
+
+.card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 12px 30px #00000015;
+}
+
+.card img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+}
+
+.card-content {
+    padding: 22px;
+}
+
+.location {
+    color: #ab6b16;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.card h3 {
+    font-size: 22px;
+    margin: 12px 0;
+}
+
+.details {
+    display: flex;
+    justify-content: space-between;
+    color: #777;
+    font-size: 13px;
+    margin: 15px 0;
+}
+
+.card p {
+    color: #777;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+.price-row {
+    border-top: 1px solid #eee;
+    margin-top: 18px;
+    padding-top: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.price {
+    color: #c98224;
+    font-size: 21px;
+    font-weight: bold;
+}
+
+.view-btn {
+    background: #c98224;
+    color: white;
+    padding: 10px 17px;
+    text-decoration: none;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.no-results {
+    text-align: center;
+    padding: 40px;
+    color: #777;
+    display: none;
+}
+
+/* DYNAMIC REVIEWS WITH BACKGROUND IMAGE */
+
+.reviews-band {
+    background:
+    linear-gradient(rgba(15, 37, 55, 0.86), rgba(15, 37, 55, 0.90)),
+    url("https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1800")
+    center/cover no-repeat;
+    color: white;
+    padding: 70px 7%;
+}
+
+.reviews-band .section-heading small {
+    color: #a7e4c9;
+}
+
+.reviews-band .section-heading p {
+    color: #d6e6de;
+}
+
+.reviews-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 28px;
+    align-items: start;
+}
+
+.review-form-card, .review-card {
+    background: rgba(255, 255, 255, 0.96);
+    color: #17231e;
+    border-radius: 15px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.review-form-card h3 {
+    margin-bottom: 14px;
+    font-size: 20px;
+}
+
+.review-form-card form {
+    display: grid;
+    gap: 12px;
+}
+
+.review-form-card input,
+.review-form-card select,
+.review-form-card textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #d2ddd7;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #17231e;
+    background: white;
+}
+
+.review-form-card button {
+    background: #c98224;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.review-filters {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.review-filters select {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: none;
+    background: white;
+    color: #17231e;
+    font-size: 13px;
+}
+
+.reviews-list {
+    display: grid;
+    gap: 14px;
+}
+
+.review-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    color: #ab6b16;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.review-comment {
+    color: #35443e;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+/* ABOUT WITH BACKGROUND IMAGE */
+
+.about {
+    background:
+    linear-gradient(rgba(234, 243, 238, 0.92), rgba(234, 243, 238, 0.95)),
+    url("https://images.unsplash.com/photo-1464278533981-50106e6176b1?w=1800")
+    center/cover no-repeat;
+    padding: 80px 10%;
+    text-align: center;
+}
+
+.about h2 {
+    font-size: 35px;
+    margin-bottom: 20px;
+}
+
+.about p {
+    max-width: 750px;
+    margin: auto;
+    line-height: 1.8;
+    color: #3d4e47;
+}
+
+/* FOOTER WITH BACKGROUND IMAGE */
+
+footer {
+    background:
+    linear-gradient(rgba(15, 37, 55, 0.92), rgba(15, 37, 55, 0.96)),
+    url("https://images.unsplash.com/photo-1472396961693-142e6e269027?w=1800")
+    center/cover no-repeat;
+    color: white;
+    padding: 55px 7% 25px;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 35px;
+}
+
+footer h3 {
+    margin-bottom: 20px;
+}
+
+footer p, footer a {
+    color: #c2d1c9;
+    text-decoration: none;
+    line-height: 2;
+    font-size: 14px;
+}
+
+.copyright {
+    border-top: 1px solid #ffffff25;
+    text-align: center;
+    padding-top: 20px;
+    margin-top: 35px;
+    font-size: 13px;
+}
+
+/* MOBILE */
+
+@media(max-width: 900px) {
+    .trek-grid, .reviews-layout {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .reviews-layout {
+        grid-template-columns: 1fr;
+    }
+
+    nav {
+        gap: 12px;
+    }
+}
+
+@media(max-width: 600px) {
+    header {
+        padding: 15px 5%;
+        flex-wrap: wrap;
+    }
+
+    nav {
+        display: none;
+    }
+
+    .hero {
+        min-height: 480px;
+    }
+
+    .hero h1 {
+        font-size: 43px;
+    }
+
+    .search-box {
+        border-radius: 15px;
+    }
+
+    .search-box button {
+        padding: 12px;
+    }
+
+    .trek-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .filters {
+        flex-direction: column;
+    }
+
+    .filters select {
+        width: 100%;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .section {
+        padding: 40px 5%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+
+<header>
+    <a href="/" class="logo">{{ brand }}.</a>
+
+    <nav>
+        <a href="/">Home</a>
+        <a href="#treks">Explore Treks</a>
+        <a href="#reviews">Reviews</a>
+        <a href="/suggest">Suggest Trek</a>
+        <a href="/my-bookings">My Bookings</a>
+        <a href="/policies">Policies</a>
+        <a href="/admin" class="login">Admin</a>
+    </nav>
+</header>
+
+<!-- HERO -->
+
+<section class="hero">
+    <div class="hero-content">
+
+        <small>WHERE JOURNEYS TOUCH YOUR SOUL</small>
+
+        <h1>One Life.<br>Countless Stories.</h1>
+
+        <p>
+            Don't just collect destinations. Collect moments,
+            friendships, adventures and memories that last forever.
+        </p>
+
+        <div class="search-box">
+            <input type="text" id="searchInput"
+            placeholder="Search your next adventure...">
+
+            <button type="button" onclick="filterTreks()">Explore</button>
+        </div>
+
+    </div>
+</section>
+
+<!-- CATEGORIES -->
+
+<div class="categories">
+
+    <button type="button" class="active" onclick="categoryFilter('All',this)">All Trips</button>
+
+    <button type="button" onclick="categoryFilter('Winter',this)">Winter</button>
+
+    <button type="button" onclick="categoryFilter('Summer',this)">Summer</button>
+
+    <button type="button" onclick="categoryFilter('Weekend',this)">Weekend</button>
+
+    <button type="button" onclick="categoryFilter('Easy-Moderate',this)">Easy-Moderate</button>
+
+    <button type="button" onclick="categoryFilter('Moderate',this)">Moderate</button>
+
+</div>
+
+<!-- TREKS -->
+
+<section class="section section-bg-treks" id="treks">
+
+    <div class="section-heading">
+
+        <small>EXPLORE EXPEDITIONS</small>
+
+        <h2>Find Your Next Journey</h2>
+
+        <p>Discover beautiful destinations and unforgettable adventures.</p>
+
+    </div>
+
+    <div class="filters">
+
+        <select id="regionFilter" onchange="filterTreks()">
+            <option value="All">All Regions</option>
+            <option value="Himachal Pradesh">Himachal Pradesh</option>
+            <option value="Uttarakhand">Uttarakhand</option>
+            <option value="Maharashtra (Sahyadri)">Maharashtra (Sahyadri)</option>
+        </select>
+
+        <select id="difficultyFilter" onchange="filterTreks()">
+            <option value="All">All Difficulties</option>
+            <option value="Easy-Moderate">Easy-Moderate</option>
+            <option value="Moderate">Moderate</option>
+            <option value="Challenging">Challenging</option>
+        </select>
+
+        <select id="sortFilter" onchange="filterTreks()">
+            <option value="default">Sort By</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+        </select>
+
+    </div>
+
+    {% set fallback_imgs = [
+        "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=700",
+        "https://images.unsplash.com/photo-1472396961693-142e6e269027?w=700",
+        "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=700",
+        "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=700",
+        "https://images.unsplash.com/photo-1464278533981-50106e6176b1?w=700"
+    ] %}
+
+    <div class="trek-grid" id="trekGrid">
+        {% for t in treks %}
+        {% set season_tag = "Winter" if "Kedarkantha" in t.title else ("Weekend" if t.duration_days <= 3 else "Summer") %}
+        <div class="card"
+             data-name="{{ t.title }}"
+             data-region="{{ t.region }}"
+             data-difficulty="{{ t.difficulty }}"
+             data-price="{{ t.price_inr }}"
+             data-category="{{ season_tag }} {{ t.difficulty }}">
+
+            <img src="{{ fallback_imgs[(loop.index0) % (fallback_imgs|length)] }}" alt="{{ t.title }}">
+
+            <div class="card-content">
+                <span class="location">{{ t.region|upper }}</span>
+
+                <h3>{{ t.title }}</h3>
+
+                <div class="details">
+                    <span>{{ t.duration_days }} Days &bull; {{ t.difficulty }}</span>
+                    <span>{{ t.altitude_ft }} FT</span>
+                </div>
+
+                <p>{{ t.summary }}</p>
+
+                <div class="price-row">
+                    <span class="price">&#8377;{{ t.price_inr }}</span>
+                    <a href="/trek/{{ t.id }}" class="view-btn">View Details</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="no-results" id="noResults">
+        <h3>No adventures found!</h3>
+        <p>Try another search or filter.</p>
+    </div>
+
+</section>
+
+<!-- DYNAMIC REVIEWS -->
+
+<section class="reviews-band" id="reviews">
+    <div class="section-heading">
+        <small>TREKKER VOICES</small>
+        <h2>Verified Trail Reviews</h2>
+        <p>Filter stories by trek or rating, or add your own experience from the trail.</p>
+    </div>
+
+    <div class="reviews-layout">
+        <div class="review-form-card">
+            <h3>Write a Review</h3>
+            <form id="reviewForm">
+                <select id="reviewTrekId" required>
+                    {% for t in treks %}
+                        <option value="{{ t.id }}">{{ t.title }}</option>
+                    {% endfor %}
+                </select>
+                <input id="reviewerName" type="text" placeholder="Your Name" required />
+                <select id="reviewRating" required>
+                    <option value="5">5 Stars - Unforgettable</option>
+                    <option value="4">4 Stars - Great Trail</option>
+                    <option value="3">3 Stars - Good</option>
+                    <option value="2">2 Stars - Needs Work</option>
+                    <option value="1">1 Star - Poor</option>
+                </select>
+                <textarea id="reviewComment" rows="3" placeholder="Share trail conditions, camp stay, or trek leader feedback..." required></textarea>
+                <button type="submit">Publish Review</button>
+            </form>
+            <p id="reviewFeedback" style="margin-top:10px; font-size:13px; color:#c98224;"></p>
+        </div>
+
+        <div>
+            <div class="review-filters">
+                <select id="filterReviewTrek" onchange="loadReviews()">
+                    <option value="">All Treks</option>
+                    {% for t in treks %}
+                        <option value="{{ t.id }}">{{ t.title }}</option>
+                    {% endfor %}
+                </select>
+                <select id="filterReviewRating" onchange="loadReviews()">
+                    <option value="">All Ratings</option>
+                    <option value="5">5 Stars</option>
+                    <option value="4">4+ Stars</option>
+                    <option value="3">3+ Stars</option>
+                </select>
+            </div>
+            <div class="reviews-list" id="reviewsList"></div>
+        </div>
+    </div>
+</section>
+
+<!-- ABOUT -->
+
+<section class="about" id="about">
+
+    <h2>Travel Beyond Destinations</h2>
+
+    <p>
+        We believe travelling is more than visiting new places.
+        It is about discovering yourself, meeting new people,
+        experiencing different cultures and creating memories
+        that stay with you forever.
+    </p>
+
+</section>
+
+<!-- FOOTER -->
+
+<footer id="contact">
+
+    <div class="footer-grid">
+
+        <div>
+            <h3>{{ brand }}.</h3>
+            <p>Your next adventure begins here.</p>
+        </div>
+
+        <div>
+            <h3>Quick Links</h3>
+            <p><a href="/">Home</a></p>
+            <p><a href="#treks">Explore Treks</a></p>
+            <p><a href="#reviews">Reviews</a></p>
+            <p><a href="/suggest">Trek Matcher</a></p>
+            <p><a href="/my-bookings">My Bookings</a></p>
+            <p><a href="/policies">Policies</a></p>
+        </div>
+
+        <div>
+            <h3>Contact Us</h3>
+            <p>Email: hello@himyagiriventure.in</p>
+            <p>Phone: +91 98765 43210</p>
+            <p>India</p>
+        </div>
+
+    </div>
+
+    <div class="copyright">
+        &copy; 2026 {{ brand }}. All Rights Reserved.
+    </div>
+
+</footer>
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+let selectedCategory = "All";
+
+function categoryFilter(category, button) {
+
+    selectedCategory = category;
+
+    document.querySelectorAll(".categories button")
+    .forEach(btn => btn.classList.remove("active"));
+
+    button.classList.add("active");
+
+    filterTreks();
+}
+
+function filterTreks() {
+
+    const search = document.getElementById("searchInput")
+    .value.toLowerCase();
+
+    const region = document.getElementById("regionFilter").value;
+
+    const difficulty = document.getElementById("difficultyFilter").value;
+
+    const sort = document.getElementById("sortFilter").value;
+
+    const grid = document.getElementById("trekGrid");
+
+    let cards = Array.from(grid.querySelectorAll(".card"));
+
+    cards.forEach(card => {
+
+        const name = card.dataset.name.toLowerCase();
+        const cardRegion = card.dataset.region;
+        const cardDifficulty = card.dataset.difficulty;
+        const cardCategory = card.dataset.category;
+
+        const matchesSearch = name.includes(search);
+
+        const matchesRegion =
+            region === "All" || cardRegion === region;
+
+        const matchesDifficulty =
+            difficulty === "All" || cardDifficulty === difficulty;
+
+        const matchesCategory =
+            selectedCategory === "All" ||
+            cardCategory.includes(selectedCategory);
+
+        card.style.display =
+            matchesSearch &&
+            matchesRegion &&
+            matchesDifficulty &&
+            matchesCategory ? "block" : "none";
+
+    });
+
+    if (sort !== "default") {
+
+        cards.sort((a, b) => {
+
+            let priceA = Number(a.dataset.price);
+            let priceB = Number(b.dataset.price);
+
+            return sort === "low"
+                ? priceA - priceB
+                : priceB - priceA;
+
+        });
+
+        cards.forEach(card => grid.appendChild(card));
+    }
+
+    const visibleCards = cards.filter(card =>
+        card.style.display !== "none"
+    );
+
+    document.getElementById("noResults").style.display =
+        visibleCards.length === 0 ? "block" : "none";
+}
+
+document.getElementById("searchInput")
+.addEventListener("input", filterTreks);
+
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+async function loadReviews() {
+    const trekId = document.getElementById("filterReviewTrek").value;
+    const rating = document.getElementById("filterReviewRating").value;
+    const params = new URLSearchParams();
+    if (trekId) params.set("trek_id", trekId);
+    if (rating) params.set("rating", rating);
+
+    const res = await fetch("/api/reviews?" + params.toString());
+    const data = await res.json();
+    const list = document.getElementById("reviewsList");
+    if (!data.reviews || data.reviews.length === 0) {
+        list.innerHTML = `<div class="review-card"><p class="review-comment">No reviews match this filter yet.</p></div>`;
+        return;
+    }
+
+    list.innerHTML = data.reviews.map(r => `
+        <div class="review-card">
+            <div class="review-meta">
+                <span>${escapeHtml(r.reviewer_name)} &bull; ${escapeHtml(r.trek_title)}</span>
+                <span>${"&#9733;".repeat(Number(r.rating) || 5)} (${Number(r.rating)}/5)</span>
+            </div>
+            <p class="review-comment">${escapeHtml(r.comment)}</p>
+        </div>
+    `).join("");
+}
+
+document.getElementById("reviewForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const feedback = document.getElementById("reviewFeedback");
+    feedback.textContent = "Publishing review...";
+
+    const payload = {
+        trek_id: parseInt(document.getElementById("reviewTrekId").value, 10),
+        reviewer_name: document.getElementById("reviewerName").value.trim(),
+        rating: parseInt(document.getElementById("reviewRating").value, 10),
+        comment: document.getElementById("reviewComment").value.trim()
+    };
+
+    const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        feedback.textContent = data.error || "Could not submit review.";
+        return;
+    }
+
+    document.getElementById("reviewerName").value = "";
+    document.getElementById("reviewComment").value = "";
+    feedback.textContent = "Review published.";
+    await loadReviews();
+});
+
+document.addEventListener("DOMContentLoaded", loadReviews);
+
+</script>
+
+</body>
+</html>
+
