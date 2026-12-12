@@ -1,4 +1,4 @@
-﻿from flask import Blueprint, current_app, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 from models import db, Trek, Review
 
 reviews_bp = Blueprint("reviews_bp", __name__)

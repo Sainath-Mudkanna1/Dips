@@ -1,4 +1,4 @@
-﻿import os
+import os
 
 IGNORE_DIRS = {"__pycache__", ".git", ".venv", "venv", "instance", ".pytest_cache"}
 

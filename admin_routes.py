@@ -1,4 +1,4 @@
-﻿import hmac
+import hmac
 import os
 import re
 import secrets
@@ -54,9 +54,26 @@ def is_admin_logged_in():
     return session.get("admin_authed") is True
 
 
-def require_admin():
+
+def get_csrf_token():
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_hex(32)
+        session["_csrf_token"] = token
+    return token
+
+
+def verify_csrf():
     if not is_admin_logged_in():
         abort(403)
+    sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
+    expected = session.get("_csrf_token", "")
+    if not sent or not expected or not hmac.compare_digest(str(sent), str(expected)):
+        abort(403)
+
+
+def require_admin():
+    verify_csrf()
 
 
 def _get_openai_client():
@@ -108,6 +125,12 @@ def configure_session_security():
 def admin_dashboard():
     expected_pass = os.getenv("ADMIN_PASS") or _EPHEMERAL_PASS
     key = _client_key()
+
+    if request.method == "POST" and request.form.get("action") in {"login", "logout"}:
+        sent_tok = request.form.get("csrf_token", "")
+        exp_tok = session.get("_csrf_token", "")
+        if not sent_tok or not exp_tok or not hmac.compare_digest(str(sent_tok), str(exp_tok)):
+            abort(403)
 
     if request.method == "POST" and request.form.get("action") == "login":
         locked, remaining = _is_locked_out(key)
@@ -340,6 +363,7 @@ def delete_review(review_id):
 # --- TWO-BLOCK OPENAI CODE STUDIO ---
 @admin_bp.route("/admin/ai/code", methods=["POST"])
 def admin_ai_generate_code():
+    verify_csrf()
     if not is_admin_logged_in():
         return jsonify({"error": "Unauthorized"}), 403
 
@@ -378,6 +402,7 @@ def admin_ai_generate_code():
 
 @admin_bp.route("/admin/ai/apply", methods=["POST"])
 def admin_ai_apply_code():
+    verify_csrf()
     if not is_admin_logged_in():
         return jsonify({"error": "Unauthorized"}), 403
 
@@ -409,3 +434,8 @@ def admin_ai_apply_code():
         "status": "applied",
         "message": f"Applied code to {target_file} ({mode}). Refresh to see updates."
     })
+
+
+@admin_bp.app_context_processor
+def inject_csrf_token():
+    return {"csrf_token": get_csrf_token}

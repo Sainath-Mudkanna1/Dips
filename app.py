@@ -1,4 +1,4 @@
-﻿import os
+import os
 from dotenv import load_dotenv
 from flask import Flask, jsonify
 from models import db, Trek, Batch, Review

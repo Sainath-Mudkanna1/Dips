@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import io
 import os
 from flask import Blueprint, Response, current_app, render_template, request, jsonify, redirect, url_for

@@ -1,4 +1,4 @@
-﻿import os
+import os
 
 base = os.getcwd()
 routes_path = os.path.join(base, "routes.py")

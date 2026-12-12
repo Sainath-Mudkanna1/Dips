@@ -1,4 +1,4 @@
-﻿from app import app, seed_sample_treks
+from app import app, seed_sample_treks
 from models import db
 
 print("DB URI:", app.config.get("SQLALCHEMY_DATABASE_URI"))
