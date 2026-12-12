@@ -1,9 +1,11 @@
-from openai import OpenAI
 ﻿import hmac
 import os
+import re
 import secrets
 import time
-from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
+from pathlib import Path
+from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, session, url_for
+from openai import OpenAI
 from models import db, Trek, Batch, Booking, Review
 
 admin_bp = Blueprint("admin_bp", __name__)
@@ -12,6 +14,8 @@ _EPHEMERAL_PASS = secrets.token_urlsafe(24)
 _FAILED_ATTEMPTS = {}
 _MAX_ATTEMPTS = 5
 _LOCKOUT_SECONDS = 300
+
+ALLOWED_EDITABLE_EXTS = {".html", ".css", ".js", ".py", ".txt", ".json", ".md"}
 
 
 def _client_key():
@@ -53,6 +57,42 @@ def is_admin_logged_in():
 def require_admin():
     if not is_admin_logged_in():
         abort(403)
+
+
+def _get_openai_client():
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        return None
+    return OpenAI(api_key=api_key)
+
+
+def _project_root() -> Path:
+    return Path(current_app.root_path).resolve()
+
+
+def _safe_target_file(rel_path: str) -> Path:
+    cleaned = (rel_path or "templates/index.html").strip().lstrip("/").replace("\\", "/")
+    target = (_project_root() / cleaned).resolve()
+    root = _project_root()
+    if target != root and root not in target.parents:
+        raise ValueError("Invalid target file path.")
+    if target.suffix.lower() not in ALLOWED_EDITABLE_EXTS:
+        raise ValueError("Unsupported file extension.")
+    return target
+
+
+def _list_project_files():
+    root = _project_root()
+    files = []
+    for p in sorted(root.rglob("*")):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(root).as_posix()
+        if any(part.startswith(".") or part in {"__pycache__", "venv", ".venv", "instance"} for part in p.parts):
+            continue
+        if p.suffix.lower() in ALLOWED_EDITABLE_EXTS:
+            files.append(rel)
+    return files
 
 
 @admin_bp.before_app_request
@@ -111,12 +151,30 @@ def admin_dashboard():
     batches = Batch.query.order_by(Batch.id.desc()).all()
     bookings = Booking.query.order_by(Booking.id.desc()).all()
     reviews = Review.query.order_by(Review.id.desc()).all()
-    trek_names = {t.id: t.title for t in treks}
+    trek_names = {t.id: t.title for t in Trek.query.all()}
+
+    editable_files = _list_project_files()
+    selected_file = request.args.get("file", "templates/index.html")
+    try:
+        sel_path = _safe_target_file(selected_file)
+        file_content = sel_path.read_text(encoding="utf-8", errors="replace") if sel_path.exists() else ""
+        selected_file = sel_path.relative_to(_project_root()).as_posix()
+    except ValueError:
+        selected_file = "templates/index.html"
+        sel_path = _safe_target_file(selected_file)
+        file_content = sel_path.read_text(encoding="utf-8", errors="replace") if sel_path.exists() else ""
+
+    routes_list = sorted({
+        f"{r.rule} [{','.join(sorted(m for m in r.methods if m not in {'HEAD', 'OPTIONS'}))}] -> {r.endpoint}"
+        for r in current_app.url_map.iter_rules()
+    })
 
     info = {
         "brand": current_app.config.get("BRAND_NAME", "Himyagiri Ventures"),
         "db_uri": current_app.config.get("SQLALCHEMY_DATABASE_URI", "sqlite:///himyagiri.db"),
         "instance_path": current_app.instance_path,
+        "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
+        "openai_model": os.getenv("OPENAI_MODEL", "gpt-5.6-luna"),
         "trek_count": len(treks),
         "batch_count": len(batches),
         "booking_count": len(bookings),
@@ -134,10 +192,26 @@ def admin_dashboard():
         bookings=bookings,
         reviews=reviews,
         trek_names=trek_names,
+        editable_files=editable_files,
+        selected_file=selected_file,
+        file_content=file_content,
+        routes_list=routes_list,
     )
 
 
-# --- TREK MANAGEMENT ---
+# --- DIRECT FILE EDITOR ---
+@admin_bp.route("/admin/file/save", methods=["POST"])
+def save_project_file():
+    require_admin()
+    rel_path = request.form.get("file_path", "").strip()
+    content = request.form.get("content", "")
+    target = _safe_target_file(rel_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+    return redirect(url_for("admin_bp.admin_dashboard", file=target.relative_to(_project_root()).as_posix()))
+
+
+# --- TREK CRUD ---
 @admin_bp.route("/admin/treks/add", methods=["POST"])
 def add_trek():
     require_admin()
@@ -185,7 +259,7 @@ def delete_trek(trek_id):
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
-# --- BATCH MANAGEMENT ---
+# --- BATCH CRUD ---
 @admin_bp.route("/admin/batches/add", methods=["POST"])
 def add_batch():
     require_admin()
@@ -218,7 +292,7 @@ def delete_batch(batch_id):
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
-# --- BOOKING MANAGEMENT ---
+# --- BOOKING CRUD ---
 @admin_bp.route("/admin/bookings/<int:booking_id>/status", methods=["POST"])
 def update_booking_status(booking_id):
     require_admin()
@@ -239,7 +313,7 @@ def delete_booking(booking_id):
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
-# --- REVIEW MANAGEMENT ---
+# --- REVIEW CRUD ---
 @admin_bp.route("/admin/reviews/add", methods=["POST"])
 def add_review():
     require_admin()
@@ -262,26 +336,8 @@ def delete_review(review_id):
     db.session.commit()
     return redirect(url_for("admin_bp.admin_dashboard"))
 
-import re
-from pathlib import Path
-from flask import jsonify
 
-
-def _project_root() -> Path:
-    return Path(current_app.root_path).resolve()
-
-
-def _safe_target_file(rel_path: str) -> Path:
-    cleaned = (rel_path or "templates/index.html").strip().lstrip("/").replace("\\", "/")
-    target = (_project_root() / cleaned).resolve()
-    root = _project_root()
-    if target != root and root not in target.parents:
-        raise ValueError("Invalid target file path.")
-    if target.suffix.lower() not in {".html", ".css", ".js", ".py", ".txt"}:
-        raise ValueError("Unsupported file type.")
-    return target
-
-
+# --- TWO-BLOCK OPENAI CODE STUDIO ---
 @admin_bp.route("/admin/ai/code", methods=["POST"])
 def admin_ai_generate_code():
     if not is_admin_logged_in():
@@ -293,29 +349,26 @@ def admin_ai_generate_code():
     if not instruction:
         return jsonify({"error": "Please enter what you want the AI to change."}), 400
 
-    client = _get_openai_client()
-    if client is None:
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
         return jsonify({"error": "OPENAI_API_KEY is not set in environment variables."}), 500
 
     try:
         file_path = _safe_target_file(target_file)
-        excerpt = file_path.read_text(encoding="utf-8", errors="replace")[:4000] if file_path.exists() else ""
+        excerpt = file_path.read_text(encoding="utf-8", errors="replace")[:5000] if file_path.exists() else ""
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
     prompt = (
         f"Target file: {target_file}\n"
-        f"Current file snippet (up to 4000 chars):\n{excerpt}\n\n"
+        f"Current file snippet:\n{excerpt}\n\n"
         f"Requested change: {instruction}\n\n"
-        "Return ONLY raw code (no markdown ``` fences) that can be pasted and applied to the website."
+        "Return ONLY raw code without ``` markdown fences so it can be pasted directly and applied."
     )
 
+    client = OpenAI(api_key=api_key)
     model_name = os.getenv("OPENAI_MODEL", "gpt-5.6-luna")
-    response = client.responses.create(
-        model=model_name,
-        input=prompt,
-    )
-
+    response = client.responses.create(model=model_name, input=prompt)
     code_out = (getattr(response, "output_text", "") or "").strip()
     code_out = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", code_out)
     code_out = re.sub(r"\r?\n```\s*$", "", code_out)
@@ -354,5 +407,5 @@ def admin_ai_apply_code():
     file_path.write_text(updated, encoding="utf-8")
     return jsonify({
         "status": "applied",
-        "message": f"Applied code to {target_file} (mode: {mode}). Refresh the page to view changes."
+        "message": f"Applied code to {target_file} ({mode}). Refresh to see updates."
     })

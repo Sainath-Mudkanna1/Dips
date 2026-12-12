@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Control Center | {{ brand }}</title>
+<title>Admin Command Center | {{ brand }}</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
 body { background: #f8faf9; color: #0f2537; }
@@ -16,7 +16,7 @@ header {
 nav { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 nav a { text-decoration: none; color: #1f3547; font-size: 14px; font-weight: 600; }
 nav a:hover { color: #c98224; }
-.wrap { max-width: 1220px; margin: 32px auto 64px; padding: 0 7%; }
+.wrap { max-width: 1260px; margin: 28px auto 64px; padding: 0 7%; }
 .login-card {
     max-width: 420px; margin: 48px auto; background: #ffffff; border-radius: 14px;
     padding: 28px; box-shadow: 0 8px 24px rgba(15, 37, 55, 0.08); border-top: 4px solid #c98224;
@@ -24,11 +24,11 @@ nav a:hover { color: #c98224; }
 .login-card h1 { font-size: 24px; margin-bottom: 8px; }
 .login-card p { color: #526675; font-size: 14px; margin-bottom: 18px; }
 .err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
-.top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-.cat-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+.top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
 .tab-btn {
-    padding: 10px 18px; border-radius: 25px; border: 1px solid #cfd9e0;
-    background: #ffffff; color: #0f2537; font-weight: bold; font-size: 13px; cursor: pointer;
+    padding: 9px 15px; border-radius: 25px; border: 1px solid #cfd9e0;
+    background: #ffffff; color: #0f2537; font-weight: bold; font-size: 12px; cursor: pointer;
 }
 .tab-btn.active { background: #c98224; color: #ffffff; border-color: #c98224; }
 .cat-section { display: none; }
@@ -49,6 +49,7 @@ label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px; 
 input, select, textarea {
     width: 100%; padding: 9px 11px; border: 1px solid #cfd9e0; border-radius: 8px; font-size: 13px;
 }
+textarea.code-area { font-family: Consolas, monospace; font-size: 12px; line-height: 1.45; }
 .btn-orange {
     background: #c98224; color: #ffffff; border: none; padding: 9px 16px;
     border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-block;
@@ -89,7 +90,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 <div class="wrap">
     <div class="login-card">
         <h1>Admin Sign In</h1>
-        <p>Full administrative access to treks, batches, bookings, reviews, and exports.</p>
+        <p>Full access to treks, batches, bookings, reviews, AI code studio, file editor, and exports.</p>
         {% if error %}
         <div class="err">{{ error }}</div>
         {% endif %}
@@ -108,7 +109,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
     <div class="top-bar">
         <div>
             <h1>Admin Master Control Center</h1>
-            <p style="color:#526675;font-size:14px;margin-top:4px;">Full access to create, edit, update, export, and delete site data.</p>
+            <p style="color:#526675;font-size:14px;margin-top:4px;">Complete control over database records, exports, OpenAI code studio, and project files.</p>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             <a href="/admin/export-bookings.csv" class="btn-dark">Export Bookings CSV</a>
@@ -121,108 +122,16 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
     </div>
 
     <div class="cat-tabs">
-        <button type="button" class="tab-btn active" onclick="showTab('overview', this)">1. Overview &amp; Exports</button>
-        <button type="button" class="tab-btn" onclick="showTab('treks', this)">2. Treks (Full CRUD)</button>
-        <button type="button" class="tab-btn" onclick="showTab('batches', this)">3. Batches &amp; Seats</button>
+        <button type="button" class="tab-btn active" onclick="showTab('overview', this)">1. Overview &amp; Routes</button>
+        <button type="button" class="tab-btn" onclick="showTab('treks', this)">2. Treks ({{ treks|length }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('batches', this)">3. Batches ({{ batches|length }})</button>
         <button type="button" class="tab-btn" onclick="showTab('bookings', this)">4. Bookings ({{ bookings|length }})</button>
         <button type="button" class="tab-btn" onclick="showTab('reviews', this)">5. Reviews ({{ reviews|length }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('ai-studio', this)">6. Two-Block OpenAI Studio</button>
+        <button type="button" class="tab-btn" onclick="showTab('file-editor', this)">7. Direct File Editor</button>
     </div>
 
     <section id="tab-overview" class="cat-section active">
-<div class="card" id="ai-two-block-card">
-    <h2>AI Two-Block Code Studio</h2>
-    <p style="color:#526675;font-size:13px;margin-bottom:14px;">
-        <strong>Block 1:</strong> Ask AI what to change and generate code. &nbsp;|&nbsp;
-        <strong>Block 2:</strong> Paste/review the code and apply it to the target file.
-    </p>
-
-    <div style="margin-bottom:12px;max-width:340px;">
-        <label for="ai-target-file">Target File</label>
-        <select id="ai-target-file">
-            <option value="templates/index.html" selected>templates/index.html</option>
-            <option value="templates/admin.html">templates/admin.html</option>
-            <option value="static/css/style.css">static/css/style.css</option>
-        </select>
-    </div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-        <div style="background:#f8faf9;border:1px solid #e2e9ee;border-radius:10px;padding:14px;">
-            <label for="ai-ask-input">Block 1 — Ask AI for Code</label>
-            <textarea id="ai-ask-input" rows="6" placeholder="e.g., Add a golden announcement banner above the treks section saying Summer Himalayan Batches Open Now"></textarea>
-            <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
-                <button type="button" class="btn-orange" onclick="generateAiCode()">1. Generate Code</button>
-                <span id="ai-gen-status" style="font-size:12px;color:#526675;"></span>
-            </div>
-        </div>
-
-        <div style="background:#f8faf9;border:1px solid #e2e9ee;border-radius:10px;padding:14px;">
-            <label for="ai-code-paste">Block 2 — Paste Code &amp; Apply to Website</label>
-            <textarea id="ai-code-paste" rows="6" placeholder="Paste AI-generated code here..."></textarea>
-            <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                <select id="ai-apply-mode" style="width:auto;">
-                    <option value="append_before_body" selected>Insert before &lt;/body&gt;</option>
-                    <option value="append_end">Append to end of file</option>
-                    <option value="replace_file">Replace entire file</option>
-                </select>
-                <button type="button" class="btn-dark" onclick="applyPastedCode()">2. Apply Code</button>
-                <span id="ai-apply-status" style="font-size:12px;color:#0f2537;font-weight:bold;"></span>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-async function generateAiCode() {
-    const instruction = document.getElementById("ai-ask-input").value.trim();
-    const target_file = document.getElementById("ai-target-file").value;
-    const statusEl = document.getElementById("ai-gen-status");
-    if (!instruction) return;
-    statusEl.textContent = "Generating code...";
-    try {
-        const res = await fetch("/admin/ai/code", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ instruction, target_file })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-            statusEl.textContent = "Error: " + (data.error || res.status);
-            return;
-        }
-        document.getElementById("ai-code-paste").value = data.code || "";
-        statusEl.textContent = "Code ready in Block 2.";
-    } catch (e) {
-        statusEl.textContent = "Failed: " + e.message;
-    }
-}
-
-async function applyPastedCode() {
-    const code = document.getElementById("ai-code-paste").value;
-    const target_file = document.getElementById("ai-target-file").value;
-    const mode = document.getElementById("ai-apply-mode").value;
-    const statusEl = document.getElementById("ai-apply-status");
-    if (!code.trim()) {
-        statusEl.textContent = "Paste code first.";
-        return;
-    }
-    statusEl.textContent = "Applying...";
-    try {
-        const res = await fetch("/admin/ai/apply", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code, target_file, mode })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-            statusEl.textContent = "Error: " + (data.error || res.status);
-            return;
-        }
-        statusEl.textContent = data.message || "Applied!";
-    } catch (e) {
-        statusEl.textContent = "Failed: " + e.message;
-    }
-}
-</script>
         <div class="card">
             <h2>Live Database &amp; System Status</h2>
             <div class="stats-grid">
@@ -236,6 +145,17 @@ async function applyPastedCode() {
                 <tr><td>Brand Name</td><td>{{ info.brand }}</td></tr>
                 <tr><td>Database URI</td><td>{{ info.db_uri }}</td></tr>
                 <tr><td>Instance Folder</td><td>{{ info.instance_path }}</td></tr>
+                <tr><td>OpenAI API Configured</td><td>{{ "Yes (" ~ info.openai_model ~ ")" if info.openai_configured else "No (set OPENAI_API_KEY)" }}</td></tr>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Registered Application Routes</h2>
+            <table>
+                <tr><th>Endpoint &amp; Methods</th></tr>
+                {% for rt in routes_list %}
+                <tr><td><code>{{ rt }}</code></td></tr>
+                {% endfor %}
             </table>
         </div>
     </section>
@@ -278,11 +198,9 @@ async function applyPastedCode() {
                         <td>{{ t.duration_days }}d &bull; {{ t.altitude_ft }} ft</td>
                         <td>&#8377;{{ t.price_inr }}</td>
                         <td>
-                            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                                <form method="post" action="/admin/treks/{{ t.id }}/delete" onsubmit="return confirm('Delete trek and its batches/reviews?');">
-                                    <button type="submit" class="btn-del">Delete</button>
-                                </form>
-                            </div>
+                            <form method="post" action="/admin/treks/{{ t.id }}/delete" onsubmit="return confirm('Delete trek and its batches/reviews?');">
+                                <button type="submit" class="btn-del">Delete</button>
+                            </form>
                             <details style="margin-top:8px;">
                                 <summary>Edit Trek Details</summary>
                                 <form method="post" action="/admin/treks/{{ t.id }}/edit" class="form-grid" style="margin-top:10px;background:#f8faf9;padding:12px;border-radius:8px;">
@@ -437,6 +355,68 @@ async function applyPastedCode() {
             </table>
         </div>
     </section>
+
+    <section id="tab-ai-studio" class="cat-section">
+        <div class="card">
+            <h2>Two-Block OpenAI Code Studio</h2>
+            <p style="color:#526675;font-size:13px;margin-bottom:14px;">
+                <strong>Block 1:</strong> Ask OpenAI what to change and generate code. &nbsp;|&nbsp;
+                <strong>Block 2:</strong> Paste or edit code and apply it to the target file.
+            </p>
+            <div style="margin-bottom:12px;max-width:360px;">
+                <label for="ai-target-file">Target File</label>
+                <select id="ai-target-file">
+                    {% for ef in editable_files %}
+                    <option value="{{ ef }}" {% if ef == selected_file %}selected{% endif %}>{{ ef }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div style="background:#f8faf9;border:1px solid #e2e9ee;border-radius:10px;padding:14px;">
+                    <label for="ai-ask-input">Block 1 — Ask OpenAI for Code</label>
+                    <textarea id="ai-ask-input" rows="7" placeholder="Describe the change you want on the website..."></textarea>
+                    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+                        <button type="button" class="btn-orange" onclick="generateAiCode()">1. Generate Code</button>
+                        <span id="ai-gen-status" style="font-size:12px;color:#526675;"></span>
+                    </div>
+                </div>
+                <div style="background:#f8faf9;border:1px solid #e2e9ee;border-radius:10px;padding:14px;">
+                    <label for="ai-code-paste">Block 2 — Paste Code &amp; Apply</label>
+                    <textarea id="ai-code-paste" class="code-area" rows="7" placeholder="Paste generated code here..."></textarea>
+                    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <select id="ai-apply-mode" style="width:auto;">
+                            <option value="append_before_body" selected>Insert before &lt;/body&gt;</option>
+                            <option value="append_end">Append to end of file</option>
+                            <option value="replace_file">Replace entire file</option>
+                        </select>
+                        <button type="button" class="btn-dark" onclick="applyPastedCode()">2. Apply Code</button>
+                        <span id="ai-apply-status" style="font-size:12px;color:#0f2537;font-weight:bold;"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-file-editor" class="cat-section">
+        <div class="card">
+            <h2>Direct Source File Editor</h2>
+            <form method="get" action="/admin" style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+                <label for="file-picker" style="margin:0;">Select File:</label>
+                <select id="file-picker" name="file" style="max-width:340px;" onchange="this.form.submit()">
+                    {% for ef in editable_files %}
+                    <option value="{{ ef }}" {% if ef == selected_file %}selected{% endif %}>{{ ef }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <form method="post" action="/admin/file/save">
+                <input type="hidden" name="file_path" value="{{ selected_file }}">
+                <textarea name="content" class="code-area" rows="20">{{ file_content }}</textarea>
+                <div style="margin-top:12px;">
+                    <button type="submit" class="btn-orange">Save File Changes</button>
+                </div>
+            </form>
+        </div>
+    </section>
 </div>
 
 <script>
@@ -446,9 +426,59 @@ function showTab(name, btn) {
     document.getElementById("tab-" + name).classList.add("active");
     btn.classList.add("active");
 }
+
+async function generateAiCode() {
+    const instruction = document.getElementById("ai-ask-input").value.trim();
+    const target_file = document.getElementById("ai-target-file").value;
+    const statusEl = document.getElementById("ai-gen-status");
+    if (!instruction) return;
+    statusEl.textContent = "Generating code...";
+    try {
+        const res = await fetch("/admin/ai/code", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ instruction, target_file })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            statusEl.textContent = "Error: " + (data.error || res.status);
+            return;
+        }
+        document.getElementById("ai-code-paste").value = data.code || "";
+        statusEl.textContent = "Code ready in Block 2.";
+    } catch (e) {
+        statusEl.textContent = "Failed: " + e.message;
+    }
+}
+
+async function applyPastedCode() {
+    const code = document.getElementById("ai-code-paste").value;
+    const target_file = document.getElementById("ai-target-file").value;
+    const mode = document.getElementById("ai-apply-mode").value;
+    const statusEl = document.getElementById("ai-apply-status");
+    if (!code.trim()) {
+        statusEl.textContent = "Paste code first.";
+        return;
+    }
+    statusEl.textContent = "Applying...";
+    try {
+        const res = await fetch("/admin/ai/apply", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, target_file, mode })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            statusEl.textContent = "Error: " + (data.error || res.status);
+            return;
+        }
+        statusEl.textContent = data.message || "Applied!";
+    } catch (e) {
+        statusEl.textContent = "Failed: " + e.message;
+    }
+}
 </script>
 {% endif %}
 
 </body>
 </html>
-
