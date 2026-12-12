@@ -533,7 +533,7 @@ footer p, footer a {
 <!-- NAVBAR -->
 
 <header>
-    <a href="/" class="logo"><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> logo">{{ brand }}</a>
+    <a href="/" class="logo"><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="HimyagiriVENTURES logo">{{ brand }} <span class="hv-brand-wrap"><span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span></span></a>
 
     <nav>
         <a href="/">Home</a>
@@ -553,11 +553,11 @@ footer p, footer a {
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <section class="hero-soul hv-hero-carousel" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
 <div class="hv-slides-track" aria-hidden="true">
-  <div class="hv-slide is-active"><span class="hv-slide-badge">01 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (1).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 1" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">02 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (2).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 2" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">03 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (3).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 3" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">04 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (4).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 4" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">05 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (5).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 5" class="hv-slide-img"></div>
+  <div class="hv-slide is-active"><span class="hv-slide-badge">01 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (1).png') }}" alt="HimyagiriVENTURES slide 1" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">02 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (2).png') }}" alt="HimyagiriVENTURES slide 2" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">03 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (3).png') }}" alt="HimyagiriVENTURES slide 3" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">04 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (4).png') }}" alt="HimyagiriVENTURES slide 4" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">05 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (5).png') }}" alt="HimyagiriVENTURES slide 5" class="hv-slide-img"></div>
 </div>
 
 <!-- TREKS -->
@@ -720,7 +720,7 @@ footer p, footer a {
     <div class="footer-grid">
 
         <div>
-            <h3><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> logo">{{ brand }}</h3>
+            <h3><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="HimyagiriVENTURES logo">{{ brand }}</h3>
             <p>Your next adventure begins here.</p>
         </div>
 
@@ -744,7 +744,7 @@ footer p, footer a {
     </div>
 
     <div class="copyright">
-        &copy; 2026 <img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> logo">{{ brand }} All Rights Reserved.
+        &copy; 2026 <img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="HimyagiriVENTURES logo">{{ brand }} All Rights Reserved.
     </div>
 
 </footer>
@@ -916,139 +916,26 @@ document.addEventListener("DOMContentLoaded", loadReviews);
 }
 </style>
 
-<script>
-(function() {
-  const hero = document.querySelector(".hv-hero-scenic");
-  if (!hero) return;
-
-  const box = hero.querySelector("div, .hero-card, .hero-box") || hero;
-  if (!hero.querySelector(".hv-hero-switch")) {
-    const sw = document.createElement("div");
-    sw.className = "hv-hero-switch";
-    sw.innerHTML = `
-      <button type="button" class="hv-scenic-pill active" data-mood="dawn">Golden Dawn</button>
-      <button type="button" class="hv-scenic-pill" data-mood="mist">Alpine Mist</button>
-      <button type="button" class="hv-scenic-pill" data-mood="night">Starlit Ridge</button>
-    `;
-    box.appendChild(sw);
-
-    const moods = {
-      dawn: "radial-gradient(circle at 78% 18%, rgba(245, 178, 74, 0.34), transparent 36%), linear-gradient(165deg, #0b1d2c 0%, #15364f 48%, #23465c 78%, #0f2537 100%)",
-      mist: "radial-gradient(circle at 72% 20%, rgba(168, 218, 236, 0.28), transparent 40%), linear-gradient(165deg, #163242 0%, #2b5469 52%, #4a7285 82%, #183446 100%)",
-      night: "radial-gradient(circle at 80% 16%, rgba(120, 156, 255, 0.24), transparent 40%), linear-gradient(165deg, #050d17 0%, #0b1d30 50%, #132942 82%, #07121f 100%)"
-    };
-
-    sw.querySelectorAll(".hv-scenic-pill").forEach(btn => {
-      btn.addEventListener("click", () => {
-        sw.querySelectorAll(".hv-scenic-pill").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        const m = btn.getAttribute("data-mood");
-        if (moods[m]) hero.style.background = moods[m];
-      });
-    });
-  }
-
-  hero.addEventListener("mousemove", (e) => {
-    const r = hero.getBoundingClientRect();
-    const nx = ((e.clientX - r.left) / Math.max(r.width, 1) - 0.5) * -14;
-    const ny = ((e.clientY - r.top) / Math.max(r.height, 1) - 0.5) * -8;
-    hero.style.setProperty("--hv-px", nx.toFixed(1) + "px");
-    hero.style.setProperty("--hv-py", ny.toFixed(1) + "px");
-  });
-
-  hero.addEventListener("mouseleave", () => {
-    hero.style.setProperty("--hv-px", "0px");
-    hero.style.setProperty("--hv-py", "0px");
-  });
-})();
-</script>
-
-
-
-
-
 
 
 <script>
-(function() {
-  const hero = document.querySelector(".hv-hero-carousel");
-  if (!hero) return;
-  const slides = Array.from(hero.querySelectorAll(".hv-slide"));
-  if (slides.length < 2) return;
-
-  let current = 0;
-  let timer = null;
-
-  const box = hero.querySelector("div:not(.hv-slides-track)") || hero;
-  let ctrl = hero.querySelector(".hv-carousel-controls");
-  if (!ctrl) {
-    ctrl = document.createElement("div");
-    ctrl.className = "hv-carousel-controls";
-    ctrl.innerHTML = `
-      <button type="button" class="hv-carousel-btn" data-dir="-1" aria-label="Previous slide">&lsaquo;</button>
-      <div class="hv-carousel-dots" role="tablist" aria-label="Slides"></div>
-      <button type="button" class="hv-carousel-btn" data-dir="1" aria-label="Next slide">&rsaquo;</button>
-    `;
-    box.appendChild(ctrl);
-  }
-
-  const dotsWrap = ctrl.querySelector(".hv-carousel-dots");
-  dotsWrap.innerHTML = "";
-  const dots = slides.map((_, i) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "hv-carousel-dot" + (i === 0 ? " is-active" : "");
-    btn.setAttribute("aria-label", "Slide " + (i + 1));
-    btn.addEventListener("click", () => { show(i); resetAuto(); });
-    dotsWrap.appendChild(btn);
-    return btn;
-  });
-
-  function show(i) {
-    current = (i + slides.length) % slides.length;
-    slides.forEach((s, idx) => s.classList.toggle("is-active", idx === current));
-    dots.forEach((d, idx) => d.classList.toggle("is-active", idx === current));
-  }
-
-  function startAuto() {
-    if (timer) return;
-    timer = setInterval(() => show(current + 1), 4000);
-  }
-
-  function stopAuto() {
-    if (timer) { clearInterval(timer); timer = null; }
-  }
-
-  function resetAuto() {
-    stopAuto();
-    startAuto();
-  }
-
-  ctrl.querySelector('[data-dir="-1"]').onclick = () => { show(current - 1); resetAuto(); };
-  ctrl.querySelector('[data-dir="1"]').onclick = () => { show(current + 1); resetAuto(); };
-  hero.addEventListener("mouseenter", stopAuto);
-  hero.addEventListener("mouseleave", startAuto);
-
-  show(0);
-  startAuto();
-})();
-</script>
-<script>
-(function(){
+(function () {
   var hero = document.querySelector(".hv-hero-carousel");
   if (!hero) return;
   var slides = hero.querySelectorAll(".hv-slide");
   if (!slides.length) return;
-  var idx = 0;
-  function showSlide(n){
-    idx = ((n % slides.length) + slides.length) % slides.length;
-    for (var i = 0; i < slides.length; i++){
-      slides[i].classList.toggle("is-active", i === idx);
+  var current = 0;
+  function setSlide(index) {
+    current = ((index % slides.length) + slides.length) % slides.length;
+    for (var i = 0; i < slides.length; i++) {
+      slides[i].classList.toggle("is-active", i === current);
     }
   }
-  showSlide(0);
-  if (slides.length > 1){
-    setInterval(function(){ showSlide(idx + 1); }, 4000);
+  setSlide(0);
+  if (slides.length > 1) {
+    setInterval(function () {
+      setSlide(current + 1);
+    }, 4000);
   }
 })();
 </script>
