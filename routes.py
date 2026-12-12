@@ -128,55 +128,55 @@ def booking_receipt(booking_id):
         batch=batch
     )
 
-@main_bp.route("/admin", methods=["GET", "POST"])
-def admin_panel():
-    if not is_admin_authorized():
-        return render_template(
-            "error.html",
-            brand=current_app.config["BRAND_NAME"],
-            code=403,
-            message="Admin access requires a valid ?key=... query parameter or admin_key field."
-        ), 403
-
-    if request.method == "POST" and request.form.get("form_type") == "add_trek":
-        new_trek = Trek(
-            title=request.form["title"].strip(),
-            region=request.form["region"].strip(),
-            difficulty=request.form["difficulty"].strip(),
-            duration_days=max(1, int(request.form["duration_days"])),
-            altitude_ft=max(0, int(request.form["altitude_ft"])),
-            price_inr=max(1, int(request.form["price_inr"])),
-            summary=request.form["summary"].strip(),
-            itinerary=request.form["itinerary"].strip(),
-            inclusions=request.form["inclusions"].strip()
-        )
-        db.session.add(new_trek)
-        db.session.commit()
-        return redirect(url_for("main.admin_panel", key=request.args.get("key", "")))
-
-    if request.method == "POST" and request.form.get("form_type") == "add_batch":
-        new_batch = Batch(
-            trek_id=int(request.form["trek_id"]),
-            start_date=request.form["start_date"].strip(),
-            seats_left=max(1, int(request.form["seats_left"]))
-        )
-        db.session.add(new_batch)
-        db.session.commit()
-        return redirect(url_for("main.admin_panel", key=request.args.get("key", "")))
-
-    if request.method == "POST" and request.form.get("form_type") == "update_batch_seats":
-        batch = db.get_or_404(Batch, int(request.form["batch_id"]))
-        batch.seats_left = max(0, int(request.form["seats_left"]))
-        db.session.commit()
-        return redirect(url_for("main.admin_panel", key=request.args.get("key", "")))
-
-    treks = Trek.query.all()
-    bookings = Booking.query.order_by(Booking.id.desc()).all()
-    return render_template("admin.html", brand=current_app.config["BRAND_NAME"], treks=treks, bookings=bookings)
-
-@main_bp.route("/admin/export-bookings.csv")
+# @main_bp.route("/admin", methods=["GET", "POST"])
+# def admin_panel():
+#     if session.get("admin_authed") is not True:
+#         return render_template(
+#             "error.html",
+#             brand=current_app.config["BRAND_NAME"],
+#             code=403,
+#             message="Admin access requires a valid ?key=... query parameter or admin_key field."
+#         ), 403
+# 
+#     if request.method == "POST" and request.form.get("form_type") == "add_trek":
+#         new_trek = Trek(
+#             title=request.form["title"].strip(),
+#             region=request.form["region"].strip(),
+#             difficulty=request.form["difficulty"].strip(),
+#             duration_days=max(1, int(request.form["duration_days"])),
+#             altitude_ft=max(0, int(request.form["altitude_ft"])),
+#             price_inr=max(1, int(request.form["price_inr"])),
+#             summary=request.form["summary"].strip(),
+#             itinerary=request.form["itinerary"].strip(),
+#             inclusions=request.form["inclusions"].strip()
+#         )
+#         db.session.add(new_trek)
+#         db.session.commit()
+#         return redirect(url_for("main.admin_panel", key=request.args.get("key", "")))
+# 
+#     if request.method == "POST" and request.form.get("form_type") == "add_batch":
+#         new_batch = Batch(
+#             trek_id=int(request.form["trek_id"]),
+#             start_date=request.form["start_date"].strip(),
+#             seats_left=max(1, int(request.form["seats_left"]))
+#         )
+#         db.session.add(new_batch)
+#         db.session.commit()
+#         return redirect(url_for("main.admin_panel", key=request.args.get("key", "")))
+# 
+#     if request.method == "POST" and request.form.get("form_type") == "update_batch_seats":
+#         batch = db.get_or_404(Batch, int(request.form["batch_id"]))
+#         batch.seats_left = max(0, int(request.form["seats_left"]))
+#         db.session.commit()
+#         return redirect(url_for("main.admin_panel", key=request.args.get("key", "")))
+# 
+#     treks = Trek.query.all()
+#     bookings = Booking.query.order_by(Booking.id.desc()).all()
+#     return render_template("admin.html", brand=current_app.config["BRAND_NAME"], treks=treks, bookings=bookings)
+# 
+# @main_bp.route("/admin/export-bookings.csv")
 def export_bookings_csv():
-    if not is_admin_authorized():
+    if session.get("admin_authed") is not True:
         return jsonify({"error": "Unauthorized"}), 403
     bookings = Booking.query.order_by(Booking.id.desc()).all()
     buf = io.StringIO()
@@ -193,7 +193,7 @@ def export_bookings_csv():
 
 @main_bp.route("/admin/export-batches.csv")
 def export_batches_csv():
-    if not is_admin_authorized():
+    if session.get("admin_authed") is not True:
         return jsonify({"error": "Unauthorized"}), 403
     batches = Batch.query.order_by(Batch.id.asc()).all()
     buf = io.StringIO()
@@ -329,3 +329,4 @@ def internal_error(e):
 @main_bp.route("/our-story")
 def our_story():
     return render_template("our_story.html", brand=current_app.config.get("BRAND_NAME", "Himyagiri Ventures"))
+
