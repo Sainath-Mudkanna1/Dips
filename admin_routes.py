@@ -1,3 +1,4 @@
+from openai import OpenAI
 ﻿import hmac
 import os
 import secrets
@@ -292,9 +293,9 @@ def admin_ai_generate_code():
     if not instruction:
         return jsonify({"error": "Please enter what you want the AI to change."}), 400
 
-    client = _get_genai_client()
+    client = _get_openai_client()
     if client is None:
-        return jsonify({"error": "GEMINI_API_KEY is not set in environment variables."}), 500
+        return jsonify({"error": "OPENAI_API_KEY is not set in environment variables."}), 500
 
     try:
         file_path = _safe_target_file(target_file)
@@ -309,13 +310,13 @@ def admin_ai_generate_code():
         "Return ONLY raw code (no markdown ``` fences) that can be pasted and applied to the website."
     )
 
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-        config=types.GenerateContentConfig(temperature=0.2),
+    model_name = os.getenv("OPENAI_MODEL", "gpt-5.6-luna")
+    response = client.responses.create(
+        model=model_name,
+        input=prompt,
     )
 
-    code_out = (response.text or "").strip()
+    code_out = (getattr(response, "output_text", "") or "").strip()
     code_out = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", code_out)
     code_out = re.sub(r"\r?\n```\s*$", "", code_out)
 
