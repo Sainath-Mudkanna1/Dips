@@ -553,11 +553,11 @@ footer p, footer a {
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <section class="hero-soul hv-hero-carousel" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
 <div class="hv-slides-track" aria-hidden="true">
-  <div class="hv-slide is-active"><span class="hv-slide-badge">01 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (1).png') }}" alt="HimyagiriVENTURES slide 1" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">02 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (2).png') }}" alt="HimyagiriVENTURES slide 2" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">03 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (3).png') }}" alt="HimyagiriVENTURES slide 3" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">04 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (4).png') }}" alt="HimyagiriVENTURES slide 4" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">05 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (5).png') }}" alt="HimyagiriVENTURES slide 5" class="hv-slide-img"></div>
+  <div class="hv-slide is-active"><span class="hv-slide-badge">01 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (1).png') }}" alt="Himyagiri Ventures slide 1" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">02 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (2).png') }}" alt="Himyagiri Ventures slide 2" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">03 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (3).png') }}" alt="Himyagiri Ventures slide 3" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">04 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (4).png') }}" alt="Himyagiri Ventures slide 4" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">05 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (5).png') }}" alt="Himyagiri Ventures slide 5" class="hv-slide-img"></div>
 </div>
 
 <!-- TREKS -->
@@ -937,6 +937,21 @@ document.addEventListener("DOMContentLoaded", loadReviews);
       setSlide(current + 1);
     }, 4000);
   }
+})();
+</script>
+<script>
+(function(){
+  var hero = document.querySelector(".hv-hero-carousel");
+  if (!hero) return;
+  var slides = hero.querySelectorAll(".hv-slide");
+  if (!slides.length) return;
+  var i = 0;
+  function show(n){
+    i = ((n % slides.length) + slides.length) % slides.length;
+    for (var k = 0; k < slides.length; k++) slides[k].classList.toggle("is-active", k === i);
+  }
+  show(0);
+  if (slides.length > 1) setInterval(function(){ show(i + 1); }, 4000);
 })();
 </script>
 </body>
