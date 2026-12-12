@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;vertical-align:middle;margin-right:8px;">{{ brand }} | Adventure &amp; Travel</title>
+<title><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:52px;max-width:170px;width:auto;object-fit:contain;border-radius:8px;vertical-align:middle;margin-right:10px;">{{ brand }} | Adventure &amp; Travel</title>
 
 <style>
 * {
@@ -533,7 +533,7 @@ footer p, footer a {
 <!-- NAVBAR -->
 
 <header>
-    <a href="/" class="logo"><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;vertical-align:middle;margin-right:8px;">{{ brand }}.</a>
+    <a href="/" class="logo"><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:52px;max-width:170px;width:auto;object-fit:contain;border-radius:8px;vertical-align:middle;margin-right:10px;">{{ brand }}.</a>
 
     <nav>
         <a href="/">Home</a>
@@ -548,26 +548,15 @@ footer p, footer a {
 
 <!-- HERO -->
 
-<section class="hero">
-    <div class="hero-content">
-
-        <small>WHERE JOURNEYS TOUCH YOUR SOUL</small>
-
-        <h1>One Life.<br>Countless Stories.</h1>
-
-        <p>
-            Don't just collect destinations. Collect moments,
-            friendships, adventures and memories that last forever.
-        </p>
-
-        <div class="search-box">
-            <input type="text" id="searchInput"
-            placeholder="Search your next adventure...">
-
-            <button type="button" onclick="filterTreks()">Explore</button>
-        </div>
-
-    </div>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<section class="hero-soul" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
+  <div style="max-width:860px;margin:0 auto;background:rgba(15,37,55,0.62);backdrop-filter:blur(4px);padding:42px 32px;border-radius:18px;border:1px solid rgba(255,255,255,0.18);">
+    <p style="letter-spacing:3px;font-size:12px;font-weight:700;text-transform:uppercase;color:#f5b963;margin-bottom:14px;">WHERE JOURNEYS TOUCH YOUR SOUL</p>
+    <h1 style="font-family:'Playfair Display',Georgia,serif;font-size:clamp(34px,5vw,56px);line-height:1.12;margin-bottom:10px;font-weight:700;">One Life.<br><span style="font-style:italic;color:#f5b963;">Countless Stories.</span></h1>
+    <p style="font-size:clamp(15px,2vw,19px);line-height:1.65;color:#eef3f7;max-width:680px;margin:16px auto 0;font-weight:400;">Don't just collect destinations. Collect moments, friendships, adventures and memories that last forever.</p>
+  </div>
 </section>
 
 <!-- CATEGORIES -->
@@ -748,7 +737,7 @@ footer p, footer a {
     <div class="footer-grid">
 
         <div>
-            <h3><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;vertical-align:middle;margin-right:8px;">{{ brand }}.</h3>
+            <h3><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:52px;max-width:170px;width:auto;object-fit:contain;border-radius:8px;vertical-align:middle;margin-right:10px;">{{ brand }}.</h3>
             <p>Your next adventure begins here.</p>
         </div>
 
@@ -772,7 +761,7 @@ footer p, footer a {
     </div>
 
     <div class="copyright">
-        &copy; 2026 <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;vertical-align:middle;margin-right:8px;">{{ brand }}. All Rights Reserved.
+        &copy; 2026 <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:52px;max-width:170px;width:auto;object-fit:contain;border-radius:8px;vertical-align:middle;margin-right:10px;">{{ brand }}. All Rights Reserved.
     </div>
 
 </footer>
@@ -933,5 +922,6 @@ document.addEventListener("DOMContentLoaded", loadReviews);
 
 </body>
 </html>
+
 
 
