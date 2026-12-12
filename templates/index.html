@@ -551,7 +551,39 @@ footer p, footer a {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<section class="hero-soul" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
+<section class="hv-hero-scenic hero-soul" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
+
+<svg class="hv-hero-mountains" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="hvBackPeak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9ec5dc" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#17384f" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="hvMidPeak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#28536e" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#10293b" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="hvFrontRidge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#132d40" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#091824" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+  <circle cx="1120" cy="105" r="54" fill="#f7be63" fill-opacity="0.26"/>
+  <g class="hv-range-back">
+    <polygon points="0,360 220,175 430,310 680,130 940,295 1210,150 1440,280 1440,520 0,520" fill="url(#hvBackPeak)"/>
+    <polyline points="220,175 255,205 220,175 190,210" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+    <polyline points="680,130 725,172 680,130 640,176" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2.5"/>
+    <polyline points="1210,150 1252,188 1210,150 1172,192" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+  </g>
+  <g class="hv-range-mid">
+    <path d="M0,395 Q280,260 540,355 T1080,310 T1440,365 L1440,520 L0,520 Z" fill="url(#hvMidPeak)"/>
+  </g>
+  <g>
+    <path d="M0,435 C340,380 620,455 960,415 C1180,390 1320,425 1440,445 L1440,520 L0,520 Z" fill="url(#hvFrontRidge)"/>
+    <path d="M670,520 Q760,468 855,442 Q940,418 1060,392" fill="none" stroke="#e59d38" stroke-opacity="0.55" stroke-width="2.5" stroke-dasharray="6 6"/>
+  </g>
+</svg>
+
   <div style="max-width:860px;margin:0 auto;background:rgba(15,37,55,0.62);backdrop-filter:blur(4px);padding:42px 32px;border-radius:18px;border:1px solid rgba(255,255,255,0.18);">
     <p style="letter-spacing:3px;font-size:12px;font-weight:700;text-transform:uppercase;color:#f5b963;margin-bottom:14px;">WHERE JOURNEYS TOUCH YOUR SOUL</p>
     <h1 style="font-family:'Playfair Display',Georgia,serif;font-size:clamp(34px,5vw,56px);line-height:1.12;margin-bottom:10px;font-weight:700;">One Life.<br><span style="font-style:italic;color:#f5b963;">Countless Stories.</span></h1>
@@ -932,6 +964,54 @@ document.addEventListener("DOMContentLoaded", loadReviews);
     margin-right: 10px !important;
 }
 </style>
+
+<script>
+(function() {
+  const hero = document.querySelector(".hv-hero-scenic");
+  if (!hero) return;
+
+  const box = hero.querySelector("div, .hero-card, .hero-box") || hero;
+  if (!hero.querySelector(".hv-hero-switch")) {
+    const sw = document.createElement("div");
+    sw.className = "hv-hero-switch";
+    sw.innerHTML = `
+      <button type="button" class="hv-scenic-pill active" data-mood="dawn">Golden Dawn</button>
+      <button type="button" class="hv-scenic-pill" data-mood="mist">Alpine Mist</button>
+      <button type="button" class="hv-scenic-pill" data-mood="night">Starlit Ridge</button>
+    `;
+    box.appendChild(sw);
+
+    const moods = {
+      dawn: "radial-gradient(circle at 78% 18%, rgba(245, 178, 74, 0.34), transparent 36%), linear-gradient(165deg, #0b1d2c 0%, #15364f 48%, #23465c 78%, #0f2537 100%)",
+      mist: "radial-gradient(circle at 72% 20%, rgba(168, 218, 236, 0.28), transparent 40%), linear-gradient(165deg, #163242 0%, #2b5469 52%, #4a7285 82%, #183446 100%)",
+      night: "radial-gradient(circle at 80% 16%, rgba(120, 156, 255, 0.24), transparent 40%), linear-gradient(165deg, #050d17 0%, #0b1d30 50%, #132942 82%, #07121f 100%)"
+    };
+
+    sw.querySelectorAll(".hv-scenic-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        sw.querySelectorAll(".hv-scenic-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const m = btn.getAttribute("data-mood");
+        if (moods[m]) hero.style.background = moods[m];
+      });
+    });
+  }
+
+  hero.addEventListener("mousemove", (e) => {
+    const r = hero.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / Math.max(r.width, 1) - 0.5) * -14;
+    const ny = ((e.clientY - r.top) / Math.max(r.height, 1) - 0.5) * -8;
+    hero.style.setProperty("--hv-px", nx.toFixed(1) + "px");
+    hero.style.setProperty("--hv-py", ny.toFixed(1) + "px");
+  });
+
+  hero.addEventListener("mouseleave", () => {
+    hero.style.setProperty("--hv-px", "0px");
+    hero.style.setProperty("--hv-py", "0px");
+  });
+})();
+</script>
+
 </body>
 </html>
 
