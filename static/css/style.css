@@ -333,3 +333,125 @@ transition: none !important;
 transform: none !important;
 }
 }
+
+
+/* 4 Scenic Rotating Hero Slides */
+.hv-hero-carousel {
+  position: relative;
+  min-height: 490px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hv-slides-track {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hv-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.05);
+  transition: opacity 0.95s ease, transform 6.5s ease;
+  pointer-events: none;
+}
+
+.hv-slide.is-active {
+  opacity: 1;
+  transform: scale(1);
+  z-index: 1;
+}
+
+.hv-slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 22, 34, 0.36) 0%, rgba(8, 22, 34, 0.72) 100%);
+}
+
+.hv-slide-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hv-slide-badge {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 3;
+  background: rgba(15, 37, 55, 0.72);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.hv-slide.is-active .hv-slide-badge {
+  opacity: 1;
+}
+
+.hv-carousel-controls {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.hv-carousel-btn {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hv-carousel-btn:hover {
+  background: #c98224;
+  border-color: #c98224;
+}
+
+.hv-carousel-dots {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.hv-carousel-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.42);
+  cursor: pointer;
+  padding: 0;
+}
+
+.hv-carousel-dot.is-active {
+  width: 22px;
+  background: #c98224;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hv-slide,
+  .hv-slide-badge {
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -551,7 +551,53 @@ footer p, footer a {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<section class="hv-hero-carousel hv-hero-scenic hv-hero-scenic hero-soul" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
+<section class="hv-hero-carousel hv-hero-carousel hv-hero-scenic hv-hero-scenic hero-soul" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
+
+<div class="hv-slides-track" aria-hidden="true">
+  <div class="hv-slide is-active" style="background: radial-gradient(circle at 76% 18%, rgba(247, 184, 76, 0.42), transparent 38%), linear-gradient(160deg, #0b1e2e 0%, #173d59 52%, #2c5b78 100%);">
+    <span class="hv-slide-badge">01 / 04 &bull; Golden Dawn Peaks</span>
+    <svg class="hv-slide-svg" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+      <circle cx="1100" cy="96" r="56" fill="#ffd27d" opacity="0.32"/>
+      <polygon points="0,375 210,175 420,315 690,115 970,305 1230,145 1440,285 1440,520 0,520" fill="#8fb8d4" opacity="0.34"/>
+      <polygon points="690,115 735,155 705,162 690,148 672,164 645,154" fill="#ffffff" opacity="0.55"/>
+      <path d="M0,415 Q320,275 660,368 T1440,340 L1440,520 L0,520 Z" fill="#14344b" opacity="0.93"/>
+      <path d="M0,455 C380,395 760,468 1440,410 L1440,520 L0,520 Z" fill="#091926"/>
+    </svg>
+  </div>
+
+  <div class="hv-slide" style="background: radial-gradient(circle at 28% 22%, rgba(138, 224, 206, 0.30), transparent 42%), linear-gradient(160deg, #0d2836 0%, #1c4c5c 52%, #2f6c75 100%);">
+    <span class="hv-slide-badge">02 / 04 &bull; Misty Alpine Valley</span>
+    <svg class="hv-slide-svg" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+      <ellipse cx="720" cy="330" rx="680" ry="65" fill="#d8f0ec" opacity="0.14"/>
+      <polygon points="0,360 270,155 540,310 830,135 1110,295 1440,170 1440,520 0,520" fill="#9fd0c8" opacity="0.28"/>
+      <path d="M0,410 C390,325 780,425 1440,345 L1440,520 L0,520 Z" fill="#133a46" opacity="0.94"/>
+      <path d="M640,520 Q740,455 860,422 Q970,392 1100,365" fill="none" stroke="#e39d39" stroke-width="2.5" stroke-dasharray="7 7" opacity="0.7"/>
+    </svg>
+  </div>
+
+  <div class="hv-slide" style="background: radial-gradient(circle at 68% 20%, rgba(235, 162, 78, 0.32), transparent 40%), linear-gradient(160deg, #172738 0%, #2b445e 52%, #45627d 100%);">
+    <span class="hv-slide-badge">03 / 04 &bull; High-Altitude Ridge</span>
+    <svg class="hv-slide-svg" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+      <polygon points="0,380 230,190 480,330 760,140 1040,310 1290,165 1440,275 1440,520 0,520" fill="#c7d8e8" opacity="0.26"/>
+      <polygon points="760,140 810,185 775,192 760,175 740,192 708,184" fill="#ffffff" opacity="0.5"/>
+      <path d="M0,420 Q360,310 720,390 T1440,355 L1440,520 L0,520 Z" fill="#192d42" opacity="0.95"/>
+      <path d="M0,462 C420,412 840,472 1440,425 L1440,520 L0,520 Z" fill="#0b1622"/>
+    </svg>
+  </div>
+
+  <div class="hv-slide" style="background: radial-gradient(circle at 82% 16%, rgba(125, 162, 255, 0.25), transparent 42%), linear-gradient(160deg, #050d17 0%, #0b1f36 52%, #163352 100%);">
+    <span class="hv-slide-badge">04 / 04 &bull; Starlit Summit</span>
+    <svg class="hv-slide-svg" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+      <circle cx="1160" cy="88" r="3" fill="#ffffff" opacity="0.85"/>
+      <circle cx="940" cy="70" r="2" fill="#ffffff" opacity="0.7"/>
+      <circle cx="520" cy="82" r="2.5" fill="#ffffff" opacity="0.75"/>
+      <circle cx="280" cy="110" r="2" fill="#ffffff" opacity="0.65"/>
+      <polygon points="0,365 250,165 510,315 785,130 1060,300 1325,170 1440,260 1440,520 0,520" fill="#8ab4db" opacity="0.24"/>
+      <path d="M0,420 Q420,330 860,395 T1440,360 L1440,520 L0,520 Z" fill="#08192b" opacity="0.96"/>
+    </svg>
+  </div>
+</div>
+
 
 <div class="hv-slides-track" aria-hidden="true">
   <div class="hv-slide is-active" style="background: radial-gradient(circle at 76% 20%, rgba(246, 180, 76, 0.35), transparent 40%), linear-gradient(155deg, #0b1d2c 0%, #173b56 55%, #2b5470 100%);">
@@ -1038,6 +1084,9 @@ document.addEventListener("DOMContentLoaded", loadReviews);
 </script>
 
 
+
+
+
 <script>
 (function() {
   const hero = document.querySelector(".hv-hero-carousel");
@@ -1050,51 +1099,53 @@ document.addEventListener("DOMContentLoaded", loadReviews);
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const box = hero.querySelector("div:not(.hv-slides-track)") || hero;
-  const ctrl = document.createElement("div");
-  ctrl.className = "hv-carousel-controls";
-  ctrl.innerHTML = `
-    <button type="button" class="hv-carousel-btn" data-dir="-1" aria-label="Previous slide">&lsaquo;</button>
-    <div class="hv-carousel-dots" role="tablist" aria-label="Hero slides"></div>
-    <button type="button" class="hv-carousel-btn" data-dir="1" aria-label="Next slide">&rsaquo;</button>
-  `;
-  box.appendChild(ctrl);
+  if (!hero.querySelector(".hv-carousel-controls")) {
+    const ctrl = document.createElement("div");
+    ctrl.className = "hv-carousel-controls";
+    ctrl.innerHTML = `
+      <button type="button" class="hv-carousel-btn" data-dir="-1" aria-label="Previous slide">&lsaquo;</button>
+      <div class="hv-carousel-dots" role="tablist" aria-label="Hero slides"></div>
+      <button type="button" class="hv-carousel-btn" data-dir="1" aria-label="Next slide">&rsaquo;</button>
+    `;
+    box.appendChild(ctrl);
 
-  const dotsWrap = ctrl.querySelector(".hv-carousel-dots");
-  const dots = slides.map((_, i) => {
-    const d = document.createElement("button");
-    d.type = "button";
-    d.className = "hv-carousel-dot" + (i === 0 ? " is-active" : "");
-    d.setAttribute("aria-label", "Go to slide " + (i + 1));
-    d.addEventListener("click", () => { goTo(i); restart(); });
-    dotsWrap.appendChild(d);
-    return d;
-  });
+    const dotsWrap = ctrl.querySelector(".hv-carousel-dots");
+    const dots = slides.map((_, i) => {
+      const d = document.createElement("button");
+      d.type = "button";
+      d.className = "hv-carousel-dot" + (i === 0 ? " is-active" : "");
+      d.setAttribute("aria-label", "Go to slide " + (i + 1));
+      d.addEventListener("click", () => { goTo(i); restart(); });
+      dotsWrap.appendChild(d);
+      return d;
+    });
 
-  function goTo(nextIdx) {
-    idx = (nextIdx + slides.length) % slides.length;
-    slides.forEach((s, i) => s.classList.toggle("is-active", i === idx));
-    dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
-  }
+    function goTo(nextIdx) {
+      idx = (nextIdx + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle("is-active", i === idx));
+      dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
+    }
 
-  function start() {
-    if (reduced || timer) return;
-    timer = setInterval(() => goTo(idx + 1), 4500);
-  }
+    function start() {
+      if (reduced || timer) return;
+      timer = setInterval(() => goTo(idx + 1), 4500);
+    }
 
-  function stop() {
-    if (timer) { clearInterval(timer); timer = null; }
-  }
+    function stop() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
 
-  function restart() {
-    stop();
+    function restart() {
+      stop();
+      start();
+    }
+
+    ctrl.querySelector('[data-dir="-1"]').addEventListener("click", () => { goTo(idx - 1); restart(); });
+    ctrl.querySelector('[data-dir="1"]').addEventListener("click", () => { goTo(idx + 1); restart(); });
+    hero.addEventListener("mouseenter", stop);
+    hero.addEventListener("mouseleave", start);
     start();
   }
-
-  ctrl.querySelector('[data-dir="-1"]').addEventListener("click", () => { goTo(idx - 1); restart(); });
-  ctrl.querySelector('[data-dir="1"]').addEventListener("click", () => { goTo(idx + 1); restart(); });
-  hero.addEventListener("mouseenter", stop);
-  hero.addEventListener("mouseleave", start);
-  start();
 })();
 </script>
 
