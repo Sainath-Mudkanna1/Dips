@@ -404,42 +404,66 @@ section.hv-hero-carousel .hv-slides-track .hv-slide.is-active {
   opacity: 1 !important;
   z-index: 1 !important;
 }
-
 /* HV Brand + Single Slide */
+.hv-brand-wrap {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+}
+
 .hv-brand-main {
-  font-family: "Playfair Display", Georgia, serif !important;
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif !important;
   font-weight: 800 !important;
   font-size: 1.35rem !important;
+  letter-spacing: -0.01em !important;
   line-height: 1.05 !important;
-  display: inline-block !important;
 }
+
 .hv-brand-sub {
   font-family: "Montserrat", Arial, sans-serif !important;
   font-weight: 700 !important;
-  font-size: 0.58rem !important;
+  font-size: 0.56rem !important;
   letter-spacing: 0.28em !important;
   text-transform: uppercase !important;
   color: #c98224 !important;
   display: block !important;
-  margin-top: 2px !important;
+  margin-top: 3px !important;
 }
+
+/* Lock all slides inside one hero container so they never stack vertically */
+[class*="hero"],
 .hv-hero-carousel {
   position: relative !important;
-  height: 520px !important;
   overflow: hidden !important;
 }
-.hv-hero-carousel .hv-slide {
+
+.hv-slides-track {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  z-index: 0 !important;
+}
+
+.hv-slides-track .hv-slide {
   display: none !important;
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
-.hv-hero-carousel .hv-slide.is-active {
+
+.hv-slides-track .hv-slide.is-active {
   display: block !important;
   z-index: 1 !important;
 }
-.hv-hero-carousel .hv-slide-img {
+
+.hv-slides-track .hv-slide-img {
   width: 100% !important;
   height: 100% !important;
   object-fit: cover !important;
