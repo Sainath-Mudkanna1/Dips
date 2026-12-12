@@ -533,7 +533,7 @@ footer p, footer a {
 <!-- NAVBAR -->
 
 <header>
-    <a href="/" class="logo"><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="<span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span> logo">{{ brand }}</a>
+    <a href="/" class="logo"><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> logo">{{ brand }}</a>
 
     <nav>
         <a href="/">Home</a>
@@ -553,11 +553,11 @@ footer p, footer a {
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <section class="hero-soul hv-hero-carousel" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
 <div class="hv-slides-track" aria-hidden="true">
-  <div class="hv-slide is-active"><span class="hv-slide-badge">01 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (1).png') }}" alt="<span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span> slide 1" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">02 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (2).png') }}" alt="<span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span> slide 2" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">03 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (3).png') }}" alt="<span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span> slide 3" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">04 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (4).png') }}" alt="<span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span> slide 4" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">05 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (5).png') }}" alt="<span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span> slide 5" class="hv-slide-img"></div>
+  <div class="hv-slide is-active"><span class="hv-slide-badge">01 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (1).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 1" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">02 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (2).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 2" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">03 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (3).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 3" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">04 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (4).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 4" class="hv-slide-img"></div>
+  <div class="hv-slide"><span class="hv-slide-badge">05 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (5).png') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> slide 5" class="hv-slide-img"></div>
 </div>
 
 <!-- TREKS -->
@@ -720,7 +720,7 @@ footer p, footer a {
     <div class="footer-grid">
 
         <div>
-            <h3><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="<span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span> logo">{{ brand }}</h3>
+            <h3><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> logo">{{ brand }}</h3>
             <p>Your next adventure begins here.</p>
         </div>
 
@@ -744,7 +744,7 @@ footer p, footer a {
     </div>
 
     <div class="copyright">
-        &copy; 2026 <img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="<span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span> logo">{{ brand }} All Rights Reserved.
+        &copy; 2026 <img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri<span class="hv-brand-sub">VENTURES</span> logo">{{ brand }} All Rights Reserved.
     </div>
 
 </footer>
@@ -1031,6 +1031,25 @@ document.addEventListener("DOMContentLoaded", loadReviews);
 
   show(0);
   startAuto();
+})();
+</script>
+<script>
+(function(){
+  var hero = document.querySelector(".hv-hero-carousel");
+  if (!hero) return;
+  var slides = hero.querySelectorAll(".hv-slide");
+  if (!slides.length) return;
+  var idx = 0;
+  function showSlide(n){
+    idx = ((n % slides.length) + slides.length) % slides.length;
+    for (var i = 0; i < slides.length; i++){
+      slides[i].classList.toggle("is-active", i === idx);
+    }
+  }
+  showSlide(0);
+  if (slides.length > 1){
+    setInterval(function(){ showSlide(idx + 1); }, 4000);
+  }
 })();
 </script>
 </body>
