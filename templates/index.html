@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -551,7 +551,32 @@ footer p, footer a {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<section class="hv-hero-scenic hero-soul" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
+<section class="hv-hero-carousel hv-hero-scenic hv-hero-scenic hero-soul" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
+
+<div class="hv-slides-track" aria-hidden="true">
+  <div class="hv-slide is-active" style="background: radial-gradient(circle at 76% 20%, rgba(246, 180, 76, 0.35), transparent 40%), linear-gradient(155deg, #0b1d2c 0%, #173b56 55%, #2b5470 100%);">
+    <svg class="hv-hero-mountains" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+      <polygon points="0,370 240,170 470,320 720,125 980,305 1240,160 1440,295 1440,520 0,520" fill="rgba(166, 204, 228, 0.28)"/>
+      <path d="M0,415 Q340,285 680,370 T1440,350 L1440,520 L0,520 Z" fill="rgba(16, 41, 60, 0.92)"/>
+    </svg>
+  </div>
+  <div class="hv-slide" style="background: radial-gradient(circle at 30% 22%, rgba(126, 212, 198, 0.26), transparent 42%), linear-gradient(155deg, #102a38 0%, #1e4d5c 55%, #2f6973 100%);">
+    <svg class="hv-hero-mountains" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+      <polygon points="0,350 290,150 560,315 840,145 1120,295 1440,180 1440,520 0,520" fill="rgba(180, 228, 220, 0.24)"/>
+      <path d="M0,410 C380,320 760,430 1440,340 L1440,520 L0,520 Z" fill="rgba(12, 36, 46, 0.94)"/>
+    </svg>
+  </div>
+  <div class="hv-slide" style="background: radial-gradient(circle at 80% 18%, rgba(201, 130, 36, 0.34), transparent 38%), linear-gradient(155deg, #060e18 0%, #0d2238 55%, #193754 100%);">
+    <svg class="hv-hero-mountains" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+      <circle cx="1150" cy="95" r="3" fill="#ffffff" opacity="0.8"/>
+      <circle cx="920" cy="75" r="2" fill="#ffffff" opacity="0.65"/>
+      <circle cx="420" cy="90" r="2.5" fill="#ffffff" opacity="0.7"/>
+      <polygon points="0,365 260,165 520,315 790,135 1070,300 1320,175 1440,260 1440,520 0,520" fill="rgba(120, 165, 205, 0.22)"/>
+      <path d="M0,420 Q420,330 860,395 T1440,360 L1440,520 L0,520 Z" fill="rgba(7, 18, 30, 0.96)"/>
+    </svg>
+  </div>
+</div>
+
 
 <svg class="hv-hero-mountains" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
   <defs>
@@ -1009,6 +1034,67 @@ document.addEventListener("DOMContentLoaded", loadReviews);
     hero.style.setProperty("--hv-px", "0px");
     hero.style.setProperty("--hv-py", "0px");
   });
+})();
+</script>
+
+
+<script>
+(function() {
+  const hero = document.querySelector(".hv-hero-carousel");
+  if (!hero) return;
+  const slides = Array.from(hero.querySelectorAll(".hv-slide"));
+  if (slides.length < 2) return;
+
+  let idx = 0;
+  let timer = null;
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const box = hero.querySelector("div:not(.hv-slides-track)") || hero;
+  const ctrl = document.createElement("div");
+  ctrl.className = "hv-carousel-controls";
+  ctrl.innerHTML = `
+    <button type="button" class="hv-carousel-btn" data-dir="-1" aria-label="Previous slide">&lsaquo;</button>
+    <div class="hv-carousel-dots" role="tablist" aria-label="Hero slides"></div>
+    <button type="button" class="hv-carousel-btn" data-dir="1" aria-label="Next slide">&rsaquo;</button>
+  `;
+  box.appendChild(ctrl);
+
+  const dotsWrap = ctrl.querySelector(".hv-carousel-dots");
+  const dots = slides.map((_, i) => {
+    const d = document.createElement("button");
+    d.type = "button";
+    d.className = "hv-carousel-dot" + (i === 0 ? " is-active" : "");
+    d.setAttribute("aria-label", "Go to slide " + (i + 1));
+    d.addEventListener("click", () => { goTo(i); restart(); });
+    dotsWrap.appendChild(d);
+    return d;
+  });
+
+  function goTo(nextIdx) {
+    idx = (nextIdx + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle("is-active", i === idx));
+    dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
+  }
+
+  function start() {
+    if (reduced || timer) return;
+    timer = setInterval(() => goTo(idx + 1), 4500);
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function restart() {
+    stop();
+    start();
+  }
+
+  ctrl.querySelector('[data-dir="-1"]').addEventListener("click", () => { goTo(idx - 1); restart(); });
+  ctrl.querySelector('[data-dir="1"]').addEventListener("click", () => { goTo(idx + 1); restart(); });
+  hero.addEventListener("mouseenter", stop);
+  hero.addEventListener("mouseleave", start);
+  start();
 })();
 </script>
 

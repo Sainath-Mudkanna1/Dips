@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --hv-navy: #0f2537;
   --hv-navy-soft: rgba(15, 37, 55, 0.78);
   --hv-gold: #c98224;
@@ -234,4 +234,102 @@ section[class*="hero"] {
   .hv-range-mid {
     animation: none !important;
   }
+}
+
+
+/* Rotating Hero Slideshow */
+.hv-hero-carousel {
+position: relative;
+min-height: 480px;
+overflow: hidden;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+
+.hv-slides-track {
+position: absolute;
+inset: 0;
+z-index: 0;
+}
+
+.hv-slide {
+position: absolute;
+inset: 0;
+opacity: 0;
+transform: scale(1.04);
+transition: opacity 0.9s ease, transform 6s ease;
+pointer-events: none;
+}
+
+.hv-slide.is-active {
+opacity: 1;
+transform: scale(1);
+z-index: 1;
+}
+
+.hv-slide-bg {
+width: 100%;
+height: 100%;
+}
+
+.hv-slide::after {
+content: "";
+position: absolute;
+inset: 0;
+background: linear-gradient(180deg, rgba(10, 26, 39, 0.45) 0%, rgba(10, 26, 39, 0.72) 100%);
+}
+
+.hv-carousel-controls {
+position: relative;
+z-index: 3;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 10px;
+margin-top: 18px;
+}
+
+.hv-carousel-btn {
+background: rgba(255, 255, 255, 0.16);
+color: #ffffff;
+border: 1px solid rgba(255, 255, 255, 0.35);
+border-radius: 999px;
+padding: 5px 12px;
+font-size: 12px;
+font-weight: 700;
+cursor: pointer;
+}
+
+.hv-carousel-btn:hover {
+background: #c98224;
+border-color: #c98224;
+}
+
+.hv-carousel-dots {
+display: inline-flex;
+gap: 7px;
+align-items: center;
+}
+
+.hv-carousel-dot {
+width: 9px;
+height: 9px;
+border-radius: 999px;
+border: none;
+background: rgba(255, 255, 255, 0.4);
+cursor: pointer;
+padding: 0;
+}
+
+.hv-carousel-dot.is-active {
+width: 22px;
+background: #c98224;
+}
+
+@media (prefers-reduced-motion: reduce) {
+.hv-slide {
+transition: none !important;
+transform: none !important;
+}
 }
