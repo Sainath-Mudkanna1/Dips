@@ -129,6 +129,100 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
     </div>
 
     <section id="tab-overview" class="cat-section active">
+<div class="card" id="ai-two-block-card">
+    <h2>AI Two-Block Code Studio</h2>
+    <p style="color:#526675;font-size:13px;margin-bottom:14px;">
+        <strong>Block 1:</strong> Ask AI what to change and generate code. &nbsp;|&nbsp;
+        <strong>Block 2:</strong> Paste/review the code and apply it to the target file.
+    </p>
+
+    <div style="margin-bottom:12px;max-width:340px;">
+        <label for="ai-target-file">Target File</label>
+        <select id="ai-target-file">
+            <option value="templates/index.html" selected>templates/index.html</option>
+            <option value="templates/admin.html">templates/admin.html</option>
+            <option value="static/css/style.css">static/css/style.css</option>
+        </select>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div style="background:#f8faf9;border:1px solid #e2e9ee;border-radius:10px;padding:14px;">
+            <label for="ai-ask-input">Block 1 — Ask AI for Code</label>
+            <textarea id="ai-ask-input" rows="6" placeholder="e.g., Add a golden announcement banner above the treks section saying Summer Himalayan Batches Open Now"></textarea>
+            <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+                <button type="button" class="btn-orange" onclick="generateAiCode()">1. Generate Code</button>
+                <span id="ai-gen-status" style="font-size:12px;color:#526675;"></span>
+            </div>
+        </div>
+
+        <div style="background:#f8faf9;border:1px solid #e2e9ee;border-radius:10px;padding:14px;">
+            <label for="ai-code-paste">Block 2 — Paste Code &amp; Apply to Website</label>
+            <textarea id="ai-code-paste" rows="6" placeholder="Paste AI-generated code here..."></textarea>
+            <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select id="ai-apply-mode" style="width:auto;">
+                    <option value="append_before_body" selected>Insert before &lt;/body&gt;</option>
+                    <option value="append_end">Append to end of file</option>
+                    <option value="replace_file">Replace entire file</option>
+                </select>
+                <button type="button" class="btn-dark" onclick="applyPastedCode()">2. Apply Code</button>
+                <span id="ai-apply-status" style="font-size:12px;color:#0f2537;font-weight:bold;"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function generateAiCode() {
+    const instruction = document.getElementById("ai-ask-input").value.trim();
+    const target_file = document.getElementById("ai-target-file").value;
+    const statusEl = document.getElementById("ai-gen-status");
+    if (!instruction) return;
+    statusEl.textContent = "Generating code...";
+    try {
+        const res = await fetch("/admin/ai/code", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ instruction, target_file })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            statusEl.textContent = "Error: " + (data.error || res.status);
+            return;
+        }
+        document.getElementById("ai-code-paste").value = data.code || "";
+        statusEl.textContent = "Code ready in Block 2.";
+    } catch (e) {
+        statusEl.textContent = "Failed: " + e.message;
+    }
+}
+
+async function applyPastedCode() {
+    const code = document.getElementById("ai-code-paste").value;
+    const target_file = document.getElementById("ai-target-file").value;
+    const mode = document.getElementById("ai-apply-mode").value;
+    const statusEl = document.getElementById("ai-apply-status");
+    if (!code.trim()) {
+        statusEl.textContent = "Paste code first.";
+        return;
+    }
+    statusEl.textContent = "Applying...";
+    try {
+        const res = await fetch("/admin/ai/apply", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, target_file, mode })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            statusEl.textContent = "Error: " + (data.error || res.status);
+            return;
+        }
+        statusEl.textContent = data.message || "Applied!";
+    } catch (e) {
+        statusEl.textContent = "Failed: " + e.message;
+    }
+}
+</script>
         <div class="card">
             <h2>Live Database &amp; System Status</h2>
             <div class="stats-grid">
@@ -357,3 +451,4 @@ function showTab(name, btn) {
 
 </body>
 </html>
+

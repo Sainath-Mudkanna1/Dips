@@ -260,3 +260,98 @@ def delete_review(review_id):
     db.session.delete(r)
     db.session.commit()
     return redirect(url_for("admin_bp.admin_dashboard"))
+
+import re
+from pathlib import Path
+from flask import jsonify
+
+
+def _project_root() -> Path:
+    return Path(current_app.root_path).resolve()
+
+
+def _safe_target_file(rel_path: str) -> Path:
+    cleaned = (rel_path or "templates/index.html").strip().lstrip("/").replace("\\", "/")
+    target = (_project_root() / cleaned).resolve()
+    root = _project_root()
+    if target != root and root not in target.parents:
+        raise ValueError("Invalid target file path.")
+    if target.suffix.lower() not in {".html", ".css", ".js", ".py", ".txt"}:
+        raise ValueError("Unsupported file type.")
+    return target
+
+
+@admin_bp.route("/admin/ai/code", methods=["POST"])
+def admin_ai_generate_code():
+    if not is_admin_logged_in():
+        return jsonify({"error": "Unauthorized"}), 403
+
+    payload = request.get_json(silent=True) or {}
+    instruction = str(payload.get("instruction", "")).strip()
+    target_file = str(payload.get("target_file", "templates/index.html")).strip()
+    if not instruction:
+        return jsonify({"error": "Please enter what you want the AI to change."}), 400
+
+    client = _get_genai_client()
+    if client is None:
+        return jsonify({"error": "GEMINI_API_KEY is not set in environment variables."}), 500
+
+    try:
+        file_path = _safe_target_file(target_file)
+        excerpt = file_path.read_text(encoding="utf-8", errors="replace")[:4000] if file_path.exists() else ""
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    prompt = (
+        f"Target file: {target_file}\n"
+        f"Current file snippet (up to 4000 chars):\n{excerpt}\n\n"
+        f"Requested change: {instruction}\n\n"
+        "Return ONLY raw code (no markdown ``` fences) that can be pasted and applied to the website."
+    )
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+        config=types.GenerateContentConfig(temperature=0.2),
+    )
+
+    code_out = (response.text or "").strip()
+    code_out = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", code_out)
+    code_out = re.sub(r"\r?\n```\s*$", "", code_out)
+
+    return jsonify({"code": code_out, "target_file": target_file})
+
+
+@admin_bp.route("/admin/ai/apply", methods=["POST"])
+def admin_ai_apply_code():
+    if not is_admin_logged_in():
+        return jsonify({"error": "Unauthorized"}), 403
+
+    payload = request.get_json(silent=True) or {}
+    code_to_apply = str(payload.get("code", ""))
+    target_file = str(payload.get("target_file", "templates/index.html")).strip()
+    mode = str(payload.get("mode", "append_before_body")).strip()
+
+    if not code_to_apply.strip():
+        return jsonify({"error": "Paste code into Block 2 before applying."}), 400
+
+    try:
+        file_path = _safe_target_file(target_file)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    existing = file_path.read_text(encoding="utf-8", errors="replace") if file_path.exists() else ""
+
+    if mode == "replace_file":
+        updated = code_to_apply
+    elif mode == "append_before_body" and re.search(r"</body>", existing, flags=re.IGNORECASE):
+        updated = re.sub(r"(</body>)", code_to_apply + "\n\\1", existing, count=1, flags=re.IGNORECASE)
+    else:
+        updated = existing + ("\n" if existing and not existing.endswith("\n") else "") + code_to_apply + "\n"
+
+    file_path.write_text(updated, encoding="utf-8")
+    return jsonify({
+        "status": "applied",
+        "message": f"Applied code to {target_file} (mode: {mode}). Refresh the page to view changes."
+    })
