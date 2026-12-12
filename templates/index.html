@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ brand }} | Adventure &amp; Travel</title>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
 <style>
-* {
+*, *::before, *::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: Arial, sans-serif;
+    font-family: "Plus Jakarta Sans", Arial, sans-serif;
 }
 
 html {
@@ -26,7 +30,7 @@ body {
 
 header {
     background: white;
-    padding: 18px 7%;
+    padding: 16px 7%;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -37,10 +41,36 @@ header {
 }
 
 .logo {
-    font-size: 27px;
-    font-weight: bold;
-    color: #c98224;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
     text-decoration: none;
+    color: #0f2537;
+}
+
+.hv-brand-wrap {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.05;
+}
+
+.hv-brand-main {
+    font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+    color: #0f2537;
+}
+
+.hv-brand-sub {
+    font-family: "Montserrat", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: #c98224;
+    margin-top: 3px;
 }
 
 nav {
@@ -66,43 +96,99 @@ nav a:hover {
     border-radius: 25px;
 }
 
-/* HERO */
+/* SINGLE-FRAME HERO CAROUSEL */
 
-.hero {
-    min-height: 570px;
-    background:
-    linear-gradient(#0007, #0008),
-    url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1800")
-    center/cover no-repeat;
-
+.hv-hero-carousel {
+    position: relative;
+    height: 540px;
+    min-height: 540px;
+    max-height: 540px;
+    overflow: hidden;
     display: flex;
     justify-content: center;
     align-items: center;
     text-align: center;
     color: white;
     padding: 50px 20px;
+    background: #0f2537;
+}
+
+.hv-slides-track {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    z-index: 0;
+}
+
+.hv-slide {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.hv-slide.is-active {
+    display: block;
+    z-index: 1;
+}
+
+.hv-slide-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
+.hv-slide::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(8, 22, 34, 0.30) 0%, rgba(8, 22, 34, 0.68) 100%);
+    pointer-events: none;
+}
+
+.hv-slide-badge {
+    position: absolute;
+    top: 18px;
+    right: 22px;
+    z-index: 2;
+    background: rgba(15, 37, 55, 0.78);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
 }
 
 .hero-content {
+    position: relative;
+    z-index: 3;
     max-width: 850px;
 }
 
-.hero small {
+.hero-content small {
     letter-spacing: 4px;
     text-transform: uppercase;
     color: #d4f5df;
+    display: block;
 }
 
-.hero h1 {
-    font-size: clamp(42px, 7vw, 75px);
-    margin: 22px 0;
+.hero-content h1 {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: clamp(40px, 6.5vw, 70px);
+    margin: 18px 0;
     line-height: 1.1;
 }
 
-.hero p {
+.hero-content p {
     font-size: 18px;
     line-height: 1.7;
-    margin-bottom: 30px;
+    margin-bottom: 28px;
 }
 
 .search-box {
@@ -132,33 +218,6 @@ nav a:hover {
     border-radius: 40px;
     cursor: pointer;
     font-weight: bold;
-}
-
-/* CATEGORY */
-
-.categories {
-    padding: 45px 7%;
-    display: flex;
-    gap: 15px;
-    justify-content: center;
-    flex-wrap: wrap;
-}
-
-.categories button {
-    background: white;
-    border: 1px solid #ddd;
-    border-radius: 30px;
-    padding: 13px 24px;
-    cursor: pointer;
-    transition: .3s;
-    color: #17231e;
-}
-
-.categories button:hover,
-.categories button.active {
-    background: #c98224;
-    color: white;
-    border-color: #c98224;
 }
 
 /* SECTION WITH BACKGROUND IMAGE LAYER */
@@ -463,6 +522,16 @@ footer p, footer a {
     font-size: 13px;
 }
 
+#hv-logo, header img[src*="logo.jpg"], .logo img {
+    height: 54px;
+    max-height: 54px;
+    width: auto;
+    max-width: 200px;
+    object-fit: contain;
+    border-radius: 8px;
+    vertical-align: middle;
+}
+
 /* MOBILE */
 
 @media(max-width: 900px) {
@@ -489,12 +558,14 @@ footer p, footer a {
         display: none;
     }
 
-    .hero {
-        min-height: 480px;
+    .hv-hero-carousel {
+        height: 460px;
+        min-height: 460px;
+        max-height: 460px;
     }
 
-    .hero h1 {
-        font-size: 43px;
+    .hero-content h1 {
+        font-size: 40px;
     }
 
     .search-box {
@@ -533,7 +604,13 @@ footer p, footer a {
 <!-- NAVBAR -->
 
 <header>
-    <a href="/" class="logo"><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="HimyagiriVENTURES logo">{{ brand }} <span class="hv-brand-wrap"><span class="hv-brand-main">Himyagiri</span><span class="hv-brand-sub">VENTURES</span></span></a>
+    <a href="/" class="logo">
+        <img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo">
+        <span class="hv-brand-wrap">
+            <span class="hv-brand-main">Himyagiri</span>
+            <span class="hv-brand-sub">VENTURES</span>
+        </span>
+    </a>
 
     <nav>
         <a href="/">Home</a>
@@ -548,17 +625,25 @@ footer p, footer a {
 
 <!-- HERO -->
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<section class="hero-soul hv-hero-carousel" style="position:relative;padding:76px 7%;background:linear-gradient(135deg, rgba(15,37,55,0.82), rgba(201,130,36,0.45)), url('{{ url_for('static', filename='logo.jpg') }}') center/cover no-repeat;color:#ffffff;text-align:center;font-family:'Plus Jakarta Sans',Arial,sans-serif;">
-<div class="hv-slides-track" aria-hidden="true">
-  <div class="hv-slide is-active"><span class="hv-slide-badge">01 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (1).png') }}" alt="Himyagiri Ventures slide 1" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">02 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (2).png') }}" alt="Himyagiri Ventures slide 2" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">03 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (3).png') }}" alt="Himyagiri Ventures slide 3" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">04 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (4).png') }}" alt="Himyagiri Ventures slide 4" class="hv-slide-img"></div>
-  <div class="hv-slide"><span class="hv-slide-badge">05 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (5).png') }}" alt="Himyagiri Ventures slide 5" class="hv-slide-img"></div>
-</div>
+<section class="hero-soul hv-hero-carousel">
+    <div class="hv-slides-track" aria-hidden="true">
+        <div class="hv-slide is-active"><span class="hv-slide-badge">01 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (1).png') }}" alt="Himyagiri Ventures slide 1" class="hv-slide-img"></div>
+        <div class="hv-slide"><span class="hv-slide-badge">02 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (2).png') }}" alt="Himyagiri Ventures slide 2" class="hv-slide-img"></div>
+        <div class="hv-slide"><span class="hv-slide-badge">03 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (3).png') }}" alt="Himyagiri Ventures slide 3" class="hv-slide-img"></div>
+        <div class="hv-slide"><span class="hv-slide-badge">04 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (4).png') }}" alt="Himyagiri Ventures slide 4" class="hv-slide-img"></div>
+        <div class="hv-slide"><span class="hv-slide-badge">05 / 05</span><img src="{{ url_for('static', filename='images/hero/slide (5).png') }}" alt="Himyagiri Ventures slide 5" class="hv-slide-img"></div>
+    </div>
+
+    <div class="hero-content">
+        <small>TREK &bull; TRAVEL &bull; EXPLORE</small>
+        <h1>Explore the Majestic Himalayas</h1>
+        <p>Discover curated mountain trails, sacred journeys, and memorable adventures across India.</p>
+        <div class="search-box">
+            <input id="searchInput" type="text" placeholder="Search treks by name (e.g., Kedarkantha, Harishchandragad)...">
+            <button type="button" onclick="filterTreks()">Search</button>
+        </div>
+    </div>
+</section>
 
 <!-- TREKS -->
 
@@ -720,7 +805,7 @@ footer p, footer a {
     <div class="footer-grid">
 
         <div>
-            <h3><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="HimyagiriVENTURES logo">{{ brand }}</h3>
+            <h3>{{ brand }}</h3>
             <p>Your next adventure begins here.</p>
         </div>
 
@@ -744,97 +829,65 @@ footer p, footer a {
     </div>
 
     <div class="copyright">
-        &copy; 2026 <img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="HimyagiriVENTURES logo">{{ brand }} All Rights Reserved.
+        &copy; 2026 {{ brand }} All Rights Reserved.
     </div>
 
 </footer>
 
-<!-- JAVASCRIPT -->
-
 <script>
-
 let selectedCategory = "All";
 
 function categoryFilter(category, button) {
-
     selectedCategory = category;
-
     document.querySelectorAll(".categories button")
-    .forEach(btn => btn.classList.remove("active"));
-
+        .forEach(btn => btn.classList.remove("active"));
     button.classList.add("active");
-
     filterTreks();
 }
 
 function filterTreks() {
-
-    const search = document.getElementById("searchInput")
-    .value.toLowerCase();
-
+    const searchInput = document.getElementById("searchInput");
+    const search = searchInput ? searchInput.value.toLowerCase() : "";
     const region = document.getElementById("regionFilter").value;
-
     const difficulty = document.getElementById("difficultyFilter").value;
-
     const sort = document.getElementById("sortFilter").value;
-
     const grid = document.getElementById("trekGrid");
 
     let cards = Array.from(grid.querySelectorAll(".card"));
 
     cards.forEach(card => {
-
         const name = card.dataset.name.toLowerCase();
         const cardRegion = card.dataset.region;
         const cardDifficulty = card.dataset.difficulty;
         const cardCategory = card.dataset.category;
 
         const matchesSearch = name.includes(search);
-
-        const matchesRegion =
-            region === "All" || cardRegion === region;
-
-        const matchesDifficulty =
-            difficulty === "All" || cardDifficulty === difficulty;
-
-        const matchesCategory =
-            selectedCategory === "All" ||
-            cardCategory.includes(selectedCategory);
+        const matchesRegion = region === "All" || cardRegion === region;
+        const matchesDifficulty = difficulty === "All" || cardDifficulty === difficulty;
+        const matchesCategory = selectedCategory === "All" || cardCategory.includes(selectedCategory);
 
         card.style.display =
-            matchesSearch &&
-            matchesRegion &&
-            matchesDifficulty &&
-            matchesCategory ? "block" : "none";
-
+            matchesSearch && matchesRegion && matchesDifficulty && matchesCategory ? "block" : "none";
     });
 
     if (sort !== "default") {
-
         cards.sort((a, b) => {
-
-            let priceA = Number(a.dataset.price);
-            let priceB = Number(b.dataset.price);
-
-            return sort === "low"
-                ? priceA - priceB
-                : priceB - priceA;
-
+            const priceA = Number(a.dataset.price);
+            const priceB = Number(b.dataset.price);
+            return sort === "low" ? priceA - priceB : priceB - priceA;
         });
-
         cards.forEach(card => grid.appendChild(card));
     }
 
-    const visibleCards = cards.filter(card =>
-        card.style.display !== "none"
-    );
-
+    const visibleCards = cards.filter(card => card.style.display !== "none");
     document.getElementById("noResults").style.display =
         visibleCards.length === 0 ? "block" : "none";
 }
 
-document.getElementById("searchInput")
-.addEventListener("input", filterTreks);
+const searchEl = document.getElementById("searchInput");
+if (searchEl) {
+    searchEl.addEventListener("input", filterTreks);
+}
 
 function escapeHtml(str) {
     return String(str || "")
@@ -901,63 +954,20 @@ document.getElementById("reviewForm").addEventListener("submit", async function 
 
 document.addEventListener("DOMContentLoaded", loadReviews);
 
-</script>
-
-<style id="hv-logo-size-fix">
-#hv-logo, header img[src*="logo.jpg"], .logo img {
-    height: 64px !important;
-    max-height: 64px !important;
-    width: auto !important;
-    max-width: 220px !important;
-    object-fit: contain !important;
-    border-radius: 8px !important;
-    vertical-align: middle !important;
-    margin-right: 10px !important;
-}
-</style>
-
-
-
-<script>
 (function () {
-  var hero = document.querySelector(".hv-hero-carousel");
-  if (!hero) return;
-  var slides = hero.querySelectorAll(".hv-slide");
-  if (!slides.length) return;
-  var current = 0;
-  function setSlide(index) {
-    current = ((index % slides.length) + slides.length) % slides.length;
-    for (var i = 0; i < slides.length; i++) {
-      slides[i].classList.toggle("is-active", i === current);
+    const hero = document.querySelector(".hv-hero-carousel");
+    if (!hero) return;
+    const slides = Array.from(hero.querySelectorAll(".hv-slide"));
+    if (slides.length < 2) return;
+    let idx = 0;
+    function goTo(nextIdx) {
+        idx = ((nextIdx % slides.length) + slides.length) % slides.length;
+        slides.forEach((s, i) => s.classList.toggle("is-active", i === idx));
     }
-  }
-  setSlide(0);
-  if (slides.length > 1) {
-    setInterval(function () {
-      setSlide(current + 1);
-    }, 4000);
-  }
+    goTo(0);
+    setInterval(() => goTo(idx + 1), 4000);
 })();
 </script>
-<script>
-(function(){
-  var hero = document.querySelector(".hv-hero-carousel");
-  if (!hero) return;
-  var slides = hero.querySelectorAll(".hv-slide");
-  if (!slides.length) return;
-  var i = 0;
-  function show(n){
-    i = ((n % slides.length) + slides.length) % slides.length;
-    for (var k = 0; k < slides.length; k++) slides[k].classList.toggle("is-active", k === i);
-  }
-  show(0);
-  if (slides.length > 1) setInterval(function(){ show(i + 1); }, 4000);
-})();
-</script>
+
 </body>
 </html>
-
-
-
-
-
