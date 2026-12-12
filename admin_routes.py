@@ -2,12 +2,11 @@
 import os
 import secrets
 import time
-from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, current_app, redirect, render_template, request, session, url_for
 from models import db, Trek, Batch, Booking, Review
 
 admin_bp = Blueprint("admin_bp", __name__)
 
-# Generate an ephemeral secret if ADMIN_PASS is omitted so there is no hardcoded default
 _EPHEMERAL_PASS = secrets.token_urlsafe(24)
 _FAILED_ATTEMPTS = {}
 _MAX_ATTEMPTS = 5
@@ -16,8 +15,7 @@ _LOCKOUT_SECONDS = 300
 
 def _client_key():
     forwarded = request.headers.get("X-Forwarded-For", "")
-    ip = forwarded.split(",")[0].strip() if forwarded else (request.remote_addr or "unknown")
-    return ip
+    return forwarded.split(",")[0].strip() if forwarded else (request.remote_addr or "unknown")
 
 
 def _is_locked_out(key):
@@ -49,6 +47,11 @@ def _clear_failures(key):
 
 def is_admin_logged_in():
     return session.get("admin_authed") is True
+
+
+def require_admin():
+    if not is_admin_logged_in():
+        abort(403)
 
 
 @admin_bp.before_app_request
@@ -107,7 +110,7 @@ def admin_dashboard():
     batches = Batch.query.order_by(Batch.id.desc()).all()
     bookings = Booking.query.order_by(Booking.id.desc()).all()
     reviews = Review.query.order_by(Review.id.desc()).all()
-    trek_names = {t.id: t.title for t in Trek.query.all()}
+    trek_names = {t.id: t.title for t in treks}
 
     info = {
         "brand": current_app.config.get("BRAND_NAME", "Himyagiri Ventures"),
@@ -131,3 +134,129 @@ def admin_dashboard():
         reviews=reviews,
         trek_names=trek_names,
     )
+
+
+# --- TREK MANAGEMENT ---
+@admin_bp.route("/admin/treks/add", methods=["POST"])
+def add_trek():
+    require_admin()
+    t = Trek(
+        title=request.form.get("title", "").strip(),
+        region=request.form.get("region", "").strip(),
+        difficulty=request.form.get("difficulty", "Moderate").strip(),
+        duration_days=int(request.form.get("duration_days", 1)),
+        altitude_ft=int(request.form.get("altitude_ft", 0)),
+        price_inr=int(request.form.get("price_inr", 0)),
+        summary=request.form.get("summary", "").strip(),
+        itinerary=request.form.get("itinerary", "").strip(),
+        inclusions=request.form.get("inclusions", "").strip(),
+    )
+    db.session.add(t)
+    db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+@admin_bp.route("/admin/treks/<int:trek_id>/edit", methods=["POST"])
+def edit_trek(trek_id):
+    require_admin()
+    t = Trek.query.get_or_404(trek_id)
+    t.title = request.form.get("title", t.title).strip()
+    t.region = request.form.get("region", t.region).strip()
+    t.difficulty = request.form.get("difficulty", t.difficulty).strip()
+    t.duration_days = int(request.form.get("duration_days", t.duration_days))
+    t.altitude_ft = int(request.form.get("altitude_ft", t.altitude_ft))
+    t.price_inr = int(request.form.get("price_inr", t.price_inr))
+    t.summary = request.form.get("summary", t.summary).strip()
+    t.itinerary = request.form.get("itinerary", t.itinerary or "").strip()
+    t.inclusions = request.form.get("inclusions", t.inclusions or "").strip()
+    db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+@admin_bp.route("/admin/treks/<int:trek_id>/delete", methods=["POST"])
+def delete_trek(trek_id):
+    require_admin()
+    t = Trek.query.get_or_404(trek_id)
+    Batch.query.filter_by(trek_id=t.id).delete()
+    Review.query.filter_by(trek_id=t.id).delete()
+    db.session.delete(t)
+    db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+# --- BATCH MANAGEMENT ---
+@admin_bp.route("/admin/batches/add", methods=["POST"])
+def add_batch():
+    require_admin()
+    b = Batch(
+        trek_id=int(request.form.get("trek_id")),
+        start_date=request.form.get("start_date", "").strip(),
+        seats_left=int(request.form.get("seats_left", 15)),
+    )
+    db.session.add(b)
+    db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+@admin_bp.route("/admin/batches/<int:batch_id>/edit", methods=["POST"])
+def edit_batch(batch_id):
+    require_admin()
+    b = Batch.query.get_or_404(batch_id)
+    b.start_date = request.form.get("start_date", b.start_date).strip()
+    b.seats_left = int(request.form.get("seats_left", b.seats_left))
+    db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+@admin_bp.route("/admin/batches/<int:batch_id>/delete", methods=["POST"])
+def delete_batch(batch_id):
+    require_admin()
+    b = Batch.query.get_or_404(batch_id)
+    db.session.delete(b)
+    db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+# --- BOOKING MANAGEMENT ---
+@admin_bp.route("/admin/bookings/<int:booking_id>/status", methods=["POST"])
+def update_booking_status(booking_id):
+    require_admin()
+    bk = Booking.query.get_or_404(booking_id)
+    new_status = request.form.get("status", "").strip()
+    if new_status:
+        bk.status = new_status
+        db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+@admin_bp.route("/admin/bookings/<int:booking_id>/delete", methods=["POST"])
+def delete_booking(booking_id):
+    require_admin()
+    bk = Booking.query.get_or_404(booking_id)
+    db.session.delete(bk)
+    db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+# --- REVIEW MANAGEMENT ---
+@admin_bp.route("/admin/reviews/add", methods=["POST"])
+def add_review():
+    require_admin()
+    r = Review(
+        trek_id=int(request.form.get("trek_id")),
+        reviewer_name=request.form.get("reviewer_name", "").strip(),
+        rating=max(1, min(5, int(request.form.get("rating", 5)))),
+        comment=request.form.get("comment", "").strip(),
+    )
+    db.session.add(r)
+    db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+@admin_bp.route("/admin/reviews/<int:review_id>/delete", methods=["POST"])
+def delete_review(review_id):
+    require_admin()
+    r = Review.query.get_or_404(review_id)
+    db.session.delete(r)
+    db.session.commit()
+    return redirect(url_for("admin_bp.admin_dashboard"))

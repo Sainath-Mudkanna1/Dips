@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Panel | {{ brand }}</title>
+<title>Admin Control Center | {{ brand }}</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
 body { background: #f8faf9; color: #0f2537; }
@@ -16,7 +16,7 @@ header {
 nav { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 nav a { text-decoration: none; color: #1f3547; font-size: 14px; font-weight: 600; }
 nav a:hover { color: #c98224; }
-.wrap { max-width: 1180px; margin: 32px auto 64px; padding: 0 7%; }
+.wrap { max-width: 1220px; margin: 32px auto 64px; padding: 0 7%; }
 .login-card {
     max-width: 420px; margin: 48px auto; background: #ffffff; border-radius: 14px;
     padding: 28px; box-shadow: 0 8px 24px rgba(15, 37, 55, 0.08); border-top: 4px solid #c98224;
@@ -47,20 +47,26 @@ nav a:hover { color: #c98224; }
 .form-grid .full { grid-column: 1 / -1; }
 label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px; color: #1f3547; }
 input, select, textarea {
-    width: 100%; padding: 10px 12px; border: 1px solid #cfd9e0; border-radius: 8px; font-size: 14px;
+    width: 100%; padding: 9px 11px; border: 1px solid #cfd9e0; border-radius: 8px; font-size: 13px;
 }
 .btn-orange {
-    background: #c98224; color: #ffffff; border: none; padding: 10px 18px;
-    border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px;
+    background: #c98224; color: #ffffff; border: none; padding: 9px 16px;
+    border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-block;
 }
 .btn-orange:hover { background: #ab6b16; }
+.btn-dark {
+    background: #0f2537; color: #ffffff; border: none; padding: 8px 14px;
+    border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; text-decoration: none; display: inline-block;
+}
 .btn-del {
     background: #b91c1c; color: #ffffff; border: none; padding: 7px 12px;
     border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px;
 }
-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eef2f5; }
-th { color: #526675; font-size: 12px; text-transform: uppercase; }
+.inline-form { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eef2f5; vertical-align: top; }
+th { color: #526675; font-size: 11px; text-transform: uppercase; }
+details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size: 12px; }
 @media (max-width: 900px) { .stats-grid, .form-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -68,7 +74,7 @@ th { color: #526675; font-size: 12px; text-transform: uppercase; }
 
 <header>
     <a href="/" class="logo">
-        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;" onerror="this.style.display='none'">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:42px;width:auto;object-fit:contain;border-radius:6px;">
         <span>{{ brand }} Admin</span>
     </a>
     <nav>
@@ -83,7 +89,7 @@ th { color: #526675; font-size: 12px; text-transform: uppercase; }
 <div class="wrap">
     <div class="login-card">
         <h1>Admin Sign In</h1>
-        <p>Enter your admin password to manage treks, batches, reviews, and view backend details.</p>
+        <p>Full administrative access to treks, batches, bookings, reviews, and exports.</p>
         {% if error %}
         <div class="err">{{ error }}</div>
         {% endif %}
@@ -101,29 +107,34 @@ th { color: #526675; font-size: 12px; text-transform: uppercase; }
 <div class="wrap">
     <div class="top-bar">
         <div>
-            <h1>Website &amp; Backend Control Center</h1>
-            <p style="color:#526675;font-size:14px;margin-top:4px;">Simple categories to view backend status, add/delete treks and batches, and manage reviews.</p>
+            <h1>Admin Master Control Center</h1>
+            <p style="color:#526675;font-size:14px;margin-top:4px;">Full access to create, edit, update, export, and delete site data.</p>
         </div>
-        <form method="post" action="/admin">
-            <input type="hidden" name="action" value="logout">
-            <button type="submit" class="btn-del">Log Out</button>
-        </form>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <a href="/admin/export-bookings.csv" class="btn-dark">Export Bookings CSV</a>
+            <a href="/admin/export-batches.csv" class="btn-dark">Export Batches CSV</a>
+            <form method="post" action="/admin">
+                <input type="hidden" name="action" value="logout">
+                <button type="submit" class="btn-del">Log Out</button>
+            </form>
+        </div>
     </div>
 
     <div class="cat-tabs">
-        <button type="button" class="tab-btn active" onclick="showTab('backend', this)">1. Backend Info</button>
-        <button type="button" class="tab-btn" onclick="showTab('treks', this)">2. Treks (Add / Delete)</button>
-        <button type="button" class="tab-btn" onclick="showTab('batches', this)">3. Batches (Add / Delete)</button>
-        <button type="button" class="tab-btn" onclick="showTab('reviews', this)">4. Reviews &amp; Bookings</button>
+        <button type="button" class="tab-btn active" onclick="showTab('overview', this)">1. Overview &amp; Exports</button>
+        <button type="button" class="tab-btn" onclick="showTab('treks', this)">2. Treks (Full CRUD)</button>
+        <button type="button" class="tab-btn" onclick="showTab('batches', this)">3. Batches &amp; Seats</button>
+        <button type="button" class="tab-btn" onclick="showTab('bookings', this)">4. Bookings ({{ bookings|length }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('reviews', this)">5. Reviews ({{ reviews|length }})</button>
     </div>
 
-    <section id="tab-backend" class="cat-section active">
+    <section id="tab-overview" class="cat-section active">
         <div class="card">
-            <h2>Live Database &amp; Backend Summary</h2>
+            <h2>Live Database &amp; System Status</h2>
             <div class="stats-grid">
                 <div class="stat-box"><small>Total Treks</small><strong>{{ info.trek_count }}</strong></div>
                 <div class="stat-box"><small>Departure Batches</small><strong>{{ info.batch_count }}</strong></div>
-                <div class="stat-box"><small>Bookings</small><strong>{{ info.booking_count }}</strong></div>
+                <div class="stat-box"><small>Total Bookings</small><strong>{{ info.booking_count }}</strong></div>
                 <div class="stat-box"><small>Trekker Reviews</small><strong>{{ info.review_count }}</strong></div>
             </div>
             <table>
@@ -144,6 +155,7 @@ th { color: #526675; font-size: 12px; text-transform: uppercase; }
                 <div>
                     <label>Difficulty</label>
                     <select name="difficulty">
+                        <option value="Easy">Easy</option>
                         <option value="Easy-Moderate">Easy-Moderate</option>
                         <option value="Moderate" selected>Moderate</option>
                         <option value="Challenging">Challenging</option>
@@ -160,21 +172,38 @@ th { color: #526675; font-size: 12px; text-transform: uppercase; }
         </div>
 
         <div class="card">
-            <h2>Existing Treks</h2>
+            <h2>Manage &amp; Edit Existing Treks</h2>
             <table>
-                <thead><tr><th>ID</th><th>Title</th><th>Region</th><th>Days</th><th>Price</th><th>Action</th></tr></thead>
+                <thead><tr><th>ID</th><th>Trek</th><th>Region &amp; Level</th><th>Days / Alt</th><th>Price</th><th>Actions</th></tr></thead>
                 <tbody>
                 {% for t in treks %}
                     <tr>
                         <td>#{{ t.id }}</td>
-                        <td><strong>{{ t.title }}</strong></td>
-                        <td>{{ t.region }}</td>
-                        <td>{{ t.duration_days }}d</td>
+                        <td><strong>{{ t.title }}</strong><br><small style="color:#526675;">{{ t.summary }}</small></td>
+                        <td>{{ t.region }}<br><small>{{ t.difficulty }}</small></td>
+                        <td>{{ t.duration_days }}d &bull; {{ t.altitude_ft }} ft</td>
                         <td>&#8377;{{ t.price_inr }}</td>
                         <td>
-                            <form method="post" action="/admin/treks/{{ t.id }}/delete" onsubmit="return confirm('Delete this trek?');">
-                                <button type="submit" class="btn-del">Delete</button>
-                            </form>
+                            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                                <form method="post" action="/admin/treks/{{ t.id }}/delete" onsubmit="return confirm('Delete trek and its batches/reviews?');">
+                                    <button type="submit" class="btn-del">Delete</button>
+                                </form>
+                            </div>
+                            <details style="margin-top:8px;">
+                                <summary>Edit Trek Details</summary>
+                                <form method="post" action="/admin/treks/{{ t.id }}/edit" class="form-grid" style="margin-top:10px;background:#f8faf9;padding:12px;border-radius:8px;">
+                                    <div><label>Title</label><input name="title" value="{{ t.title }}" required></div>
+                                    <div><label>Region</label><input name="region" value="{{ t.region }}" required></div>
+                                    <div><label>Difficulty</label><input name="difficulty" value="{{ t.difficulty }}" required></div>
+                                    <div><label>Days</label><input type="number" name="duration_days" value="{{ t.duration_days }}" required></div>
+                                    <div><label>Altitude (FT)</label><input type="number" name="altitude_ft" value="{{ t.altitude_ft }}" required></div>
+                                    <div><label>Price (&#8377;)</label><input type="number" name="price_inr" value="{{ t.price_inr }}" required></div>
+                                    <div class="full"><label>Summary</label><input name="summary" value="{{ t.summary }}" required></div>
+                                    <div class="full"><label>Itinerary</label><textarea name="itinerary" rows="2">{{ t.itinerary or '' }}</textarea></div>
+                                    <div class="full"><label>Inclusions</label><input name="inclusions" value="{{ t.inclusions or '' }}"></div>
+                                    <div class="full"><button type="submit" class="btn-orange">Save Changes</button></div>
+                                </form>
+                            </details>
                         </td>
                     </tr>
                 {% endfor %}
@@ -196,24 +225,64 @@ th { color: #526675; font-size: 12px; text-transform: uppercase; }
                     </select>
                 </div>
                 <div><label>Start Date (YYYY-MM-DD)</label><input name="start_date" required placeholder="2027-02-14"></div>
-                <div><label>Seats Left</label><input type="number" name="seats_left" value="15" min="1" required></div>
+                <div><label>Seats Left</label><input type="number" name="seats_left" value="15" min="0" required></div>
                 <div class="full"><button type="submit" class="btn-orange">Add Batch</button></div>
             </form>
         </div>
 
         <div class="card">
-            <h2>Scheduled Batches</h2>
+            <h2>Scheduled Batches (Edit Seats / Date)</h2>
             <table>
-                <thead><tr><th>ID</th><th>Trek</th><th>Start Date</th><th>Seats Left</th><th>Action</th></tr></thead>
+                <thead><tr><th>ID</th><th>Trek</th><th>Update Date &amp; Seats</th><th>Delete</th></tr></thead>
                 <tbody>
                 {% for b in batches %}
                     <tr>
                         <td>#{{ b.id }}</td>
-                        <td>{{ trek_names.get(b.trek_id, "Trek #" ~ b.trek_id) }}</td>
-                        <td>{{ b.start_date }}</td>
-                        <td>{{ b.seats_left }}</td>
+                        <td><strong>{{ trek_names.get(b.trek_id, "Trek #" ~ b.trek_id) }}</strong></td>
                         <td>
-                            <form method="post" action="/admin/batches/{{ b.id }}/delete">
+                            <form method="post" action="/admin/batches/{{ b.id }}/edit" class="inline-form">
+                                <input name="start_date" value="{{ b.start_date }}" style="width:130px;" required>
+                                <input type="number" name="seats_left" value="{{ b.seats_left }}" min="0" style="width:90px;" required>
+                                <button type="submit" class="btn-orange">Update</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="post" action="/admin/batches/{{ b.id }}/delete" onsubmit="return confirm('Delete this batch?');">
+                                <button type="submit" class="btn-del">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="tab-bookings" class="cat-section">
+        <div class="card">
+            <h2>All Trekker Bookings</h2>
+            <table>
+                <thead><tr><th>ID</th><th>Trek &amp; Batch</th><th>Trekker</th><th>Phone</th><th>Order ID</th><th>Status Control</th><th>Delete</th></tr></thead>
+                <tbody>
+                {% for bk in bookings %}
+                    <tr>
+                        <td>#{{ bk.id }}</td>
+                        <td>{{ trek_names.get(bk.trek_id, "Trek #" ~ bk.trek_id) }}<br><small>Batch #{{ bk.batch_id }}</small></td>
+                        <td><strong>{{ bk.trekker_name }}</strong></td>
+                        <td>{{ bk.trekker_phone }}</td>
+                        <td><small>{{ bk.razorpay_order_id or '-' }}</small></td>
+                        <td>
+                            <form method="post" action="/admin/bookings/{{ bk.id }}/status" class="inline-form">
+                                <select name="status" style="width:135px;">
+                                    {% for st in ['Pending', 'Confirmed', 'Cancelled', 'Refunded'] %}
+                                    <option value="{{ st }}" {% if bk.status == st %}selected{% endif %}>{{ st }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn-dark">Save</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="post" action="/admin/bookings/{{ bk.id }}/delete" onsubmit="return confirm('Delete this booking record?');">
                                 <button type="submit" class="btn-del">Delete</button>
                             </form>
                         </td>
@@ -226,38 +295,48 @@ th { color: #526675; font-size: 12px; text-transform: uppercase; }
 
     <section id="tab-reviews" class="cat-section">
         <div class="card">
-            <h2>Trekker Reviews</h2>
+            <h2>Add Featured Review</h2>
+            <form method="post" action="/admin/reviews/add" class="form-grid">
+                <div>
+                    <label>Trek</label>
+                    <select name="trek_id" required>
+                        {% for t in treks %}
+                        <option value="{{ t.id }}">{{ t.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div><label>Reviewer Name</label><input name="reviewer_name" required placeholder="e.g., Rohan Kulkarni"></div>
+                <div>
+                    <label>Rating</label>
+                    <select name="rating">
+                        <option value="5" selected>5 / 5</option>
+                        <option value="4">4 / 5</option>
+                        <option value="3">3 / 5</option>
+                        <option value="2">2 / 5</option>
+                        <option value="1">1 / 5</option>
+                    </select>
+                </div>
+                <div class="full"><label>Comment</label><input name="comment" required placeholder="Trekker feedback..."></div>
+                <div class="full"><button type="submit" class="btn-orange">Publish Review</button></div>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Manage Trekker Reviews</h2>
             <table>
                 <thead><tr><th>Reviewer</th><th>Trek</th><th>Rating</th><th>Comment</th><th>Action</th></tr></thead>
                 <tbody>
                 {% for r in reviews %}
                     <tr>
-                        <td>{{ r.reviewer_name }}</td>
+                        <td><strong>{{ r.reviewer_name }}</strong></td>
                         <td>{{ trek_names.get(r.trek_id, "Trek #" ~ r.trek_id) }}</td>
                         <td>{{ r.rating }}/5</td>
                         <td>{{ r.comment }}</td>
                         <td>
-                            <form method="post" action="/admin/reviews/{{ r.id }}/delete">
+                            <form method="post" action="/admin/reviews/{{ r.id }}/delete" onsubmit="return confirm('Delete this review?');">
                                 <button type="submit" class="btn-del">Delete</button>
                             </form>
                         </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="card">
-            <h2>Recent Bookings</h2>
-            <table>
-                <thead><tr><th>ID</th><th>Trekker</th><th>Phone</th><th>Status</th></tr></thead>
-                <tbody>
-                {% for bk in bookings %}
-                    <tr>
-                        <td>#{{ bk.id }}</td>
-                        <td>{{ bk.trekker_name }}</td>
-                        <td>{{ bk.trekker_phone }}</td>
-                        <td>{{ bk.status }}</td>
                     </tr>
                 {% endfor %}
                 </tbody>
