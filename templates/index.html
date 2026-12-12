@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ brand }} | Adventure &amp; Travel</title>
+<title><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;vertical-align:middle;margin-right:8px;">{{ brand }} | Adventure &amp; Travel</title>
 
 <style>
 * {
@@ -533,7 +533,7 @@ footer p, footer a {
 <!-- NAVBAR -->
 
 <header>
-    <a href="/" class="logo">{{ brand }}.</a>
+    <a href="/" class="logo"><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;vertical-align:middle;margin-right:8px;">{{ brand }}.</a>
 
     <nav>
         <a href="/">Home</a>
@@ -748,7 +748,7 @@ footer p, footer a {
     <div class="footer-grid">
 
         <div>
-            <h3>{{ brand }}.</h3>
+            <h3><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;vertical-align:middle;margin-right:8px;">{{ brand }}.</h3>
             <p>Your next adventure begins here.</p>
         </div>
 
@@ -772,7 +772,7 @@ footer p, footer a {
     </div>
 
     <div class="copyright">
-        &copy; 2026 {{ brand }}. All Rights Reserved.
+        &copy; 2026 <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;vertical-align:middle;margin-right:8px;">{{ brand }}. All Rights Reserved.
     </div>
 
 </footer>
@@ -933,4 +933,5 @@ document.addEventListener("DOMContentLoaded", loadReviews);
 
 </body>
 </html>
+
 
