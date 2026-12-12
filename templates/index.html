@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:52px;max-width:170px;width:auto;object-fit:contain;border-radius:8px;vertical-align:middle;margin-right:10px;">{{ brand }} | Adventure &amp; Travel</title>
+<title><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo">{{ brand }} | Adventure &amp; Travel</title>
 
 <style>
 * {
@@ -533,7 +533,7 @@ footer p, footer a {
 <!-- NAVBAR -->
 
 <header>
-    <a href="/" class="logo"><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:52px;max-width:170px;width:auto;object-fit:contain;border-radius:8px;vertical-align:middle;margin-right:10px;">{{ brand }}.</a>
+    <a href="/" class="logo"><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo">{{ brand }}.</a>
 
     <nav>
         <a href="/">Home</a>
@@ -737,7 +737,7 @@ footer p, footer a {
     <div class="footer-grid">
 
         <div>
-            <h3><img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:52px;max-width:170px;width:auto;object-fit:contain;border-radius:8px;vertical-align:middle;margin-right:10px;">{{ brand }}.</h3>
+            <h3><img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo">{{ brand }}.</h3>
             <p>Your next adventure begins here.</p>
         </div>
 
@@ -761,7 +761,7 @@ footer p, footer a {
     </div>
 
     <div class="copyright">
-        &copy; 2026 <img src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo" style="height:52px;max-width:170px;width:auto;object-fit:contain;border-radius:8px;vertical-align:middle;margin-right:10px;">{{ brand }}. All Rights Reserved.
+        &copy; 2026 <img id="hv-logo" src="{{ url_for('static', filename='logo.jpg') }}" alt="Himyagiri Ventures logo">{{ brand }}. All Rights Reserved.
     </div>
 
 </footer>
@@ -920,8 +920,19 @@ document.addEventListener("DOMContentLoaded", loadReviews);
 
 </script>
 
+<style id="hv-logo-size-fix">
+#hv-logo, header img[src*="logo.jpg"], .logo img {
+height: 64px !important;
+max-height: 64px !important;
+width: auto !important;
+max-width: 220px !important;
+object-fit: contain !important;
+border-radius: 8px !important;
+}
+</style>
 </body>
 </html>
+
 
 
 
