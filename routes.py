@@ -1,11 +1,13 @@
 import csv
 import io
 import os
-from flask import Blueprint, Response, current_app, render_template, request, jsonify, redirect, url_for
+from flask import Blueprint, Response, current_app, render_template, request, jsonify, redirect, url_for, session
 import razorpay
 from models import db, Trek, Batch, Booking
+from otp_api import verify_otp_challenge
 
 main_bp = Blueprint("main", __name__)
+
 
 def get_rzp():
     if current_app.config.get("TESTING"):
@@ -17,12 +19,14 @@ def get_rzp():
     client = razorpay.Client(auth=(rzp_id, rzp_secret))
     return client, rzp_id
 
+
 def is_admin_authorized():
     expected_key = os.getenv("ADMIN_KEY", "")
     if not expected_key:
         return True
     provided = request.args.get("key") or request.form.get("admin_key") or request.headers.get("X-Admin-Key") or ""
     return provided == expected_key
+
 
 @main_bp.route("/")
 def home():
@@ -52,6 +56,7 @@ def home():
         selected_duration=duration_band
     )
 
+
 @main_bp.route("/trek/<int:trek_id>")
 def trek_detail(trek_id):
     trek = db.get_or_404(Trek, trek_id)
@@ -64,6 +69,65 @@ def trek_detail(trek_id):
         days=days,
         rzp_key_id=rzp_id
     )
+
+
+@main_bp.route("/book/<int:trek_id>", methods=["POST"])
+def book_trek(trek_id):
+    trek = db.get_or_404(Trek, trek_id)
+    days = [line.strip() for line in trek.itinerary.splitlines() if line.strip()]
+    _, rzp_id = get_rzp()
+
+    name = (request.form.get("trekker_name") or "").strip()
+    phone = "".join(ch for ch in (request.form.get("trekker_phone") or "") if ch.isdigit())
+    otp = "".join(ch for ch in (request.form.get("otp") or "") if ch.isdigit())
+    batch_id = int(request.form["batch_id"]) if request.form.get("batch_id") else None
+
+    if not name or len(phone) != 10:
+        return render_template(
+            "trek_detail.html",
+            brand=current_app.config["BRAND_NAME"],
+            trek=trek,
+            days=days,
+            rzp_key_id=rzp_id,
+            otp_error="Please enter your full name and a valid 10-digit phone number."
+        ), 400
+
+    ok, err = verify_otp_challenge(phone, otp, "booking")
+    if not ok:
+        return render_template(
+            "trek_detail.html",
+            brand=current_app.config["BRAND_NAME"],
+            trek=trek,
+            days=days,
+            rzp_key_id=rzp_id,
+            otp_error=err
+        ), 401
+
+    batch = db.session.get(Batch, batch_id) if batch_id else None
+    if batch and batch.seats_left <= 0:
+        return render_template(
+            "trek_detail.html",
+            brand=current_app.config["BRAND_NAME"],
+            trek=trek,
+            days=days,
+            rzp_key_id=rzp_id,
+            otp_error="Selected batch is sold out."
+        ), 400
+
+    booking = Booking(
+        trek_id=trek.id,
+        batch_id=batch.id if batch else None,
+        trekker_name=name,
+        trekker_phone=phone,
+        status="OTP_VERIFIED"
+    )
+    if batch:
+        batch.seats_left -= 1
+    db.session.add(booking)
+    db.session.commit()
+
+    return redirect(url_for("main.booking_receipt", booking_id=booking.id))
+
 
 @main_bp.route("/suggest", methods=["GET", "POST"])
 def suggest_trek():
@@ -88,6 +152,7 @@ def suggest_trek():
         difficulty=difficulty
     )
 
+
 @main_bp.route("/my-bookings", methods=["GET", "POST"])
 def my_bookings():
     phone = ""
@@ -103,6 +168,7 @@ def my_bookings():
         bookings=bookings
     )
 
+
 @main_bp.route("/cancel-booking/<int:booking_id>", methods=["POST"])
 def cancel_booking(booking_id):
     booking = db.get_or_404(Booking, booking_id)
@@ -114,6 +180,7 @@ def cancel_booking(booking_id):
                 batch.seats_left += 1
         db.session.commit()
     return redirect(url_for("main.my_bookings"))
+
 
 @main_bp.route("/receipt/<int:booking_id>")
 def booking_receipt(booking_id):
@@ -128,53 +195,8 @@ def booking_receipt(booking_id):
         batch=batch
     )
 
-# @main_bp.route("/admin", methods=["GET", "POST"])
-# def admin_panel():
-#     if session.get("admin_authed") is not True:
-#         return render_template(
-#             "error.html",
-#             brand=current_app.config["BRAND_NAME"],
-#             code=403,
-#             message="Admin access requires a valid ?key=... query parameter or admin_key field."
-#         ), 403
-# 
-#     if request.method == "POST" and request.form.get("form_type") == "add_trek":
-#         new_trek = Trek(
-#             title=request.form["title"].strip(),
-#             region=request.form["region"].strip(),
-#             difficulty=request.form["difficulty"].strip(),
-#             duration_days=max(1, int(request.form["duration_days"])),
-#             altitude_ft=max(0, int(request.form["altitude_ft"])),
-#             price_inr=max(1, int(request.form["price_inr"])),
-#             summary=request.form["summary"].strip(),
-#             itinerary=request.form["itinerary"].strip(),
-#             inclusions=request.form["inclusions"].strip()
-#         )
-#         db.session.add(new_trek)
-#         db.session.commit()
-#         return redirect(url_for("main.admin_panel", key=request.args.get("key", "")))
-# 
-#     if request.method == "POST" and request.form.get("form_type") == "add_batch":
-#         new_batch = Batch(
-#             trek_id=int(request.form["trek_id"]),
-#             start_date=request.form["start_date"].strip(),
-#             seats_left=max(1, int(request.form["seats_left"]))
-#         )
-#         db.session.add(new_batch)
-#         db.session.commit()
-#         return redirect(url_for("main.admin_panel", key=request.args.get("key", "")))
-# 
-#     if request.method == "POST" and request.form.get("form_type") == "update_batch_seats":
-#         batch = db.get_or_404(Batch, int(request.form["batch_id"]))
-#         batch.seats_left = max(0, int(request.form["seats_left"]))
-#         db.session.commit()
-#         return redirect(url_for("main.admin_panel", key=request.args.get("key", "")))
-# 
-#     treks = Trek.query.all()
-#     bookings = Booking.query.order_by(Booking.id.desc()).all()
-#     return render_template("admin.html", brand=current_app.config["BRAND_NAME"], treks=treks, bookings=bookings)
-# 
-# @main_bp.route("/admin/export-bookings.csv")
+
+@main_bp.route("/admin/export-bookings.csv")
 def export_bookings_csv():
     if session.get("admin_authed") is not True:
         return jsonify({"error": "Unauthorized"}), 403
@@ -207,6 +229,7 @@ def export_batches_csv():
         headers={"Content-Disposition": "attachment; filename=himyagiri_batches.csv"}
     )
 
+
 @main_bp.route("/api/treks")
 def api_treks():
     region = request.args.get("region", "").strip()
@@ -232,6 +255,7 @@ def api_treks():
             ]
         })
     return jsonify({"count": len(payload), "treks": payload})
+
 
 @main_bp.route("/api/create-order", methods=["POST"])
 def create_order():
@@ -283,6 +307,7 @@ def create_order():
         "trek_title": trek.title
     })
 
+
 @main_bp.route("/api/verify-payment", methods=["POST"])
 def verify_payment():
     data = request.get_json(force=True)
@@ -316,17 +341,18 @@ def verify_payment():
 def policies():
     return render_template("policies.html", brand=current_app.config["BRAND_NAME"])
 
-@main_bp.app_errorhandler(404)
-def not_found_error(e):
-    return render_template("error.html", brand=current_app.config["BRAND_NAME"], code=404, message="The requested trek or page was not found."), 404
-
-@main_bp.app_errorhandler(500)
-def internal_error(e):
-    db.session.rollback()
-    return render_template("error.html", brand=current_app.config["BRAND_NAME"], code=500, message="An unexpected server error occurred."), 500
-
 
 @main_bp.route("/our-story")
 def our_story():
     return render_template("our_story.html", brand=current_app.config.get("BRAND_NAME", "Himyagiri Ventures"))
 
+
+@main_bp.app_errorhandler(404)
+def not_found_error(e):
+    return render_template("error.html", brand=current_app.config["BRAND_NAME"], code=404, message="The requested trek or page was not found."), 404
+
+
+@main_bp.app_errorhandler(500)
+def internal_error(e):
+    db.session.rollback()
+    return render_template("error.html", brand=current_app.config["BRAND_NAME"], code=500, message="An unexpected server error occurred."), 500

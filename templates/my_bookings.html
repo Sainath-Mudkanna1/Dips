@@ -4,15 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Bookings | {{ brand or "Himyagiri Ventures" }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
 body { background: #f8faf9; color: #0f2537; }
 header {
     background: #ffffff; padding: 16px 7%; display: flex; justify-content: space-between;
     align-items: center; position: sticky; top: 0; z-index: 100;
     box-shadow: 0 2px 12px rgba(15, 37, 55, 0.08); gap: 16px;
 }
-.logo { font-size: 22px; font-weight: bold; color: #c98224; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+.logo { text-decoration: none; display: inline-flex; align-items: center; gap: 10px; color: #0f2537; }
+.hv-brand-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.hv-brand-main { font-family: "Playfair Display", Georgia, serif; font-weight: 800; font-size: 22px; color: #0f2537; }
+.hv-brand-sub { font-family: "Montserrat", Arial, sans-serif; font-weight: 700; font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; color: #c98224; margin-top: 2px; }
 nav { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
 nav a { text-decoration: none; color: #1f3547; font-size: 14px; font-weight: 600; }
 nav a:hover { color: #c98224; }
@@ -20,23 +26,27 @@ nav a:hover { color: #c98224; }
 .box { background: #ffffff; border-radius: 14px; padding: 24px; box-shadow: 0 6px 20px rgba(15, 37, 55, 0.07); margin-bottom: 24px; }
 .box h1 { font-size: 28px; margin-bottom: 10px; }
 .box p { color: #4c6070; font-size: 14px; margin-bottom: 16px; }
-.lookup-form { display: flex; gap: 12px; flex-wrap: wrap; }
-.lookup-form input { flex: 1; min-width: 200px; padding: 11px 14px; border: 1px solid #d2dde7; border-radius: 8px; font-size: 14px; }
+.otp-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.otp-row input { flex: 1; min-width: 190px; padding: 11px 14px; border: 1px solid #d2dde7; border-radius: 8px; font-size: 14px; }
 .btn-orange { background: #c98224; color: #ffffff; border: none; padding: 11px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; }
 .btn-orange:hover { background: #ab6b16; }
+.btn-dark { background: #0f2537; color: #ffffff; border: none; padding: 11px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+.msg { font-size: 13px; margin-top: 8px; padding: 10px 12px; border-radius: 8px; display: none; }
+.msg.ok { display: block; background: #e8f6ee; color: #1b6b3a; }
+.msg.err { display: block; background: #fdecec; color: #a12323; }
 .booking-item { border-top: 1px solid #eef2f5; padding: 16px 0; display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: center; }
 .status-pill { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; background: #fff3e0; color: #a86512; }
 footer { background: #0f2537; color: #c6d4df; text-align: center; padding: 26px 7%; font-size: 13px; }
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
 <header>
     <a href="/" class="logo">
         <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand or 'Himyagiri Ventures' }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;" onerror="this.style.display='none'">
-        <span>{{ brand or "Himyagiri Ventures" }}</span>
+        <span class="hv-brand-wrap">
+            <span class="hv-brand-main">Himyagiri</span>
+            <span class="hv-brand-sub">VENTURES</span>
+        </span>
     </a>
     <nav>
         <a href="/">Home</a>
@@ -49,36 +59,140 @@ footer { background: #0f2537; color: #c6d4df; text-align: center; padding: 26px 
 
 <div class="wrap">
     <div class="box">
-        <h1>My Bookings</h1>
-        <p>Look up your trek reservations using the 10-digit phone number entered during booking.</p>
-        <form class="lookup-form" method="get" action="/my-bookings">
-            <input type="tel" name="phone" pattern="[0-9]{10}" value="{{ phone or '' }}" placeholder="Enter 10-digit phone number" required>
-            <button type="submit" class="btn-orange">Find Bookings</button>
-        </form>
+        <h1>My Bookings &amp; OTP Verification</h1>
+        <p>Enter your 10-digit phone number to receive a 6-digit OTP and view your verified reservations.</p>
+
+        <div class="otp-row">
+            <input type="tel" id="phoneInput" pattern="[0-9]{10}" maxlength="10" value="{{ phone or '' }}" placeholder="10-digit phone number" required>
+            <input type="email" id="emailInput" placeholder="Email for OTP (optional)">
+            <button type="button" id="sendOtpBtn" class="btn-orange">Send OTP</button>
+        </div>
+
+        <div class="otp-row" id="verifySection" style="display:none;">
+            <input type="text" id="otpInput" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6-digit OTP">
+            <button type="button" id="verifyOtpBtn" class="btn-dark">Verify &amp; Load Bookings</button>
+        </div>
+
+        <div id="otpMessage" class="msg"></div>
     </div>
 
-    {% if bookings is defined and bookings %}
-    <div class="box">
-        <h2 style="margin-bottom:8px;">Reservations for {{ phone }}</h2>
-        {% for b in bookings %}
-        <div class="booking-item">
-            <div>
-                <strong>Booking #{{ b.id }}</strong> &mdash; {{ b.trekker_name }}
-                <div style="font-size:13px;color:#526675;margin-top:4px;">Status: <span class="status-pill">{{ b.status }}</span></div>
-            </div>
-            <div style="display:flex;gap:10px;align-items:center;">
-                <a href="/receipt/{{ b.id }}" class="btn-orange" style="padding:8px 14px;font-size:13px;">Receipt</a>
-            </div>
-        </div>
-        {% endfor %}
+    <div class="box" id="bookingsBox" style="display:none;">
+        <h2 id="bookingsHeading" style="margin-bottom:8px;">Verified Reservations</h2>
+        <div id="bookingsList"></div>
     </div>
-    {% elif phone %}
-    <div class="box">
-        <p style="margin:0;">No bookings found for <strong>{{ phone }}</strong>.</p>
-    </div>
-    {% endif %}
 </div>
 
 <footer>&copy; 2026 {{ brand or "Himyagiri Ventures" }}. All rights reserved.</footer>
+
+<script>
+(function () {
+    const phoneEl = document.getElementById("phoneInput");
+    const emailEl = document.getElementById("emailInput");
+    const sendBtn = document.getElementById("sendOtpBtn");
+    const verifySection = document.getElementById("verifySection");
+    const otpEl = document.getElementById("otpInput");
+    const verifyBtn = document.getElementById("verifyOtpBtn");
+    const msgEl = document.getElementById("otpMessage");
+    const bookingsBox = document.getElementById("bookingsBox");
+    const bookingsHeading = document.getElementById("bookingsHeading");
+    const bookingsList = document.getElementById("bookingsList");
+
+    function showMsg(text, isOk) {
+        msgEl.textContent = text;
+        msgEl.className = "msg " + (isOk ? "ok" : "err");
+    }
+
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    sendBtn.addEventListener("click", async function () {
+        const phone = phoneEl.value.trim();
+        const email = emailEl.value.trim();
+        if (!/^[0-9]{10}$/.test(phone)) {
+            showMsg("Please enter a valid 10-digit phone number.", false);
+            return;
+        }
+        sendBtn.disabled = true;
+        sendBtn.textContent = "Sending...";
+        try {
+            const res = await fetch("/api/otp/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone: phone, email: email, purpose: "my_bookings" })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showMsg(data.error || "Failed to send OTP.", false);
+            } else {
+                verifySection.style.display = "flex";
+                const devHint = data.dev_otp ? " (Dev OTP: " + data.dev_otp + ")" : "";
+                showMsg((data.message || "OTP sent.") + devHint, true);
+            }
+        } catch (err) {
+            showMsg("Network error while sending OTP.", false);
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.textContent = "Send OTP";
+        }
+    });
+
+    verifyBtn.addEventListener("click", async function () {
+        const phone = phoneEl.value.trim();
+        const otp = otpEl.value.trim();
+        if (!/^[0-9]{10}$/.test(phone) || !/^[0-9]{6}$/.test(otp)) {
+            showMsg("Enter both your 10-digit phone number and 6-digit OTP.", false);
+            return;
+        }
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = "Verifying...";
+        try {
+            const res = await fetch("/api/bookings/verify-otp", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone: phone, otp: otp })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showMsg(data.error || "Invalid or expired OTP.", false);
+                return;
+            }
+            showMsg("OTP verified.", true);
+            renderBookings(phone, data.bookings || []);
+        } catch (err) {
+            showMsg("Network error while verifying OTP.", false);
+        } finally {
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = "Verify & Load Bookings";
+        }
+    });
+
+    function renderBookings(phone, list) {
+        bookingsBox.style.display = "block";
+        bookingsHeading.textContent = "Reservations for " + phone;
+        if (!list.length) {
+            bookingsList.innerHTML = '<p style="margin:0;color:#4c6070;">No bookings found for <strong>' + escapeHtml(phone) + '</strong>.</p>';
+            return;
+        }
+        bookingsList.innerHTML = list.map(function (b) {
+            return (
+                '<div class="booking-item">' +
+                '  <div>' +
+                '    <strong>Booking #' + escapeHtml(b.id) + '</strong> &mdash; ' + escapeHtml(b.trekker_name) +
+                '    <div style="font-size:13px;color:#526675;margin-top:4px;">Trek: ' + escapeHtml(b.trek_title || ("Trek #" + b.trek_id)) + ' &bull; Status: <span class="status-pill">' + escapeHtml(b.status) + '</span></div>' +
+                '  </div>' +
+                '  <div style="display:flex;gap:10px;align-items:center;">' +
+                '    <a href="/receipt/' + encodeURIComponent(b.id) + '" class="btn-orange" style="padding:8px 14px;font-size:13px;">Receipt</a>' +
+                '  </div>' +
+                '</div>'
+            );
+        }).join("");
+    }
+})();
+</script>
 </body>
 </html>

@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ trek.title }} | {{ brand or "Himyagiri Ventures" }}</title>
-
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
-* {
+*, *::before, *::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -32,13 +34,35 @@ header {
 }
 
 .logo {
-    font-size: 22px;
-    font-weight: bold;
-    color: #c98224;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     gap: 10px;
+    color: #0f2537;
+}
+
+.hv-brand-wrap {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.05;
+}
+
+.hv-brand-main {
+    font-family: "Playfair Display", Georgia, serif;
+    font-weight: 800;
+    font-size: 22px;
+    color: #0f2537;
+}
+
+.hv-brand-sub {
+    font-family: "Montserrat", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: #c98224;
+    margin-top: 2px;
 }
 
 nav {
@@ -73,6 +97,18 @@ nav a:hover {
 
 .btn-orange:hover {
     background: #ab6b16;
+}
+
+.btn-secondary {
+    background: #0f2537;
+    color: #ffffff;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 13px;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
 .banner {
@@ -215,6 +251,8 @@ nav a:hover {
     font-size: 13px;
     font-weight: bold;
     color: #1f3547;
+    display: block;
+    margin-bottom: 4px;
 }
 
 .booking-card input,
@@ -226,6 +264,29 @@ nav a:hover {
     font-size: 14px;
     color: #0f2537;
     background: #ffffff;
+}
+
+.phone-otp-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.otp-status {
+    font-size: 12.5px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f1f5f8;
+    color: #1f3547;
+}
+
+.otp-error {
+    font-size: 13px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: #fdecec;
+    color: #a12323;
+    margin-bottom: 10px;
 }
 
 .batch-row {
@@ -256,16 +317,16 @@ footer {
     }
 }
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
 
 <header>
     <a href="/" class="logo">
         <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand or 'Himyagiri Ventures' }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;" onerror="this.style.display='none'">
-        <span>{{ brand or "Himyagiri Ventures" }}</span>
+        <span class="hv-brand-wrap">
+            <span class="hv-brand-main">Himyagiri</span>
+            <span class="hv-brand-sub">VENTURES</span>
+        </span>
     </a>
     <nav>
         <a href="/">Home</a>
@@ -344,7 +405,11 @@ footer {
         <span class="eyebrow" style="color:#a86512;">RESERVE YOUR SPOT</span>
         <div class="price-big">&#8377;{{ trek.price_inr }} <span style="font-size:13px;color:#607382;font-weight:normal;">/ trekker</span></div>
 
-        <form method="post" action="/book/{{ trek.id }}">
+        {% if otp_error %}
+        <div class="otp-error">{{ otp_error }}</div>
+        {% endif %}
+
+        <form method="post" action="/book/{{ trek.id }}" id="bookingOtpForm">
             {% if trek.batches %}
             <div>
                 <label for="batch_id">Select Batch</label>
@@ -363,10 +428,20 @@ footer {
 
             <div>
                 <label for="trekker_phone">Phone Number (10 digits)</label>
-                <input id="trekker_phone" name="trekker_phone" type="tel" pattern="[0-9]{10}" placeholder="9876543210" required>
+                <div class="phone-otp-row">
+                    <input id="trekker_phone" name="trekker_phone" type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="9876543210" required>
+                    <button type="button" id="bookSendOtpBtn" class="btn-secondary">Send OTP</button>
+                </div>
             </div>
 
-            <button type="submit" class="btn-orange" style="border-radius:8px;padding:12px 18px;margin-top:4px;">Proceed to Booking</button>
+            <div>
+                <label for="otp">6-Digit OTP</label>
+                <input id="otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6-digit OTP" required>
+            </div>
+
+            <div id="bookOtpStatus" class="otp-status" style="display:none;"></div>
+
+            <button type="submit" class="btn-orange" style="border-radius:8px;padding:12px 18px;margin-top:4px;">Verify OTP &amp; Book</button>
         </form>
     </aside>
 </div>
@@ -374,6 +449,55 @@ footer {
 <footer>
     &copy; 2026 {{ brand or "Himyagiri Ventures" }}. All rights reserved.
 </footer>
+
+<script>
+(function () {
+    const sendBtn = document.getElementById("bookSendOtpBtn");
+    const phoneInput = document.getElementById("trekker_phone");
+    const statusBox = document.getElementById("bookOtpStatus");
+    if (!sendBtn || !phoneInput || !statusBox) return;
+
+    sendBtn.addEventListener("click", async function () {
+        const phone = phoneInput.value.trim();
+        if (!/^[0-9]{10}$/.test(phone)) {
+            statusBox.style.display = "block";
+            statusBox.style.background = "#fdecec";
+            statusBox.style.color = "#a12323";
+            statusBox.textContent = "Enter a valid 10-digit phone number first.";
+            return;
+        }
+        sendBtn.disabled = true;
+        sendBtn.textContent = "Sending...";
+        try {
+            const res = await fetch("/api/otp/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone: phone, purpose: "booking" })
+            });
+            const data = await res.json();
+            statusBox.style.display = "block";
+            if (!res.ok) {
+                statusBox.style.background = "#fdecec";
+                statusBox.style.color = "#a12323";
+                statusBox.textContent = data.error || "Could not send OTP.";
+            } else {
+                statusBox.style.background = "#e8f6ee";
+                statusBox.style.color = "#1b6b3a";
+                const devHint = data.dev_otp ? " (Dev OTP: " + data.dev_otp + ")" : "";
+                statusBox.textContent = (data.message || "OTP sent.") + devHint;
+            }
+        } catch (err) {
+            statusBox.style.display = "block";
+            statusBox.style.background = "#fdecec";
+            statusBox.style.color = "#a12323";
+            statusBox.textContent = "Network error while sending OTP.";
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.textContent = "Send OTP";
+        }
+    });
+})();
+</script>
 
 </body>
 </html>

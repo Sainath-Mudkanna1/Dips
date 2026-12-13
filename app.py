@@ -1,10 +1,11 @@
-import os
+﻿import os
 from dotenv import load_dotenv
 from flask import Flask, jsonify
 from models import db, Trek, Batch, Review
 from routes import main_bp
 from admin_routes import admin_bp
 from reviews_api import reviews_bp
+from otp_api import otp_bp, ensure_otp_table
 
 load_dotenv()
 
@@ -18,6 +19,7 @@ db.init_app(app)
 app.register_blueprint(main_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(reviews_bp)
+app.register_blueprint(otp_bp)
 
 
 @app.route("/health")
@@ -92,6 +94,7 @@ def seed_sample_treks():
 
 with app.app_context():
     db.create_all()
+    ensure_otp_table()
     seed_sample_treks()
 
 
@@ -99,4 +102,3 @@ if __name__ == "__main__":
     port = int(os.getenv("PORT", 5000))
     debug_mode = os.getenv("FLASK_DEBUG", "true").lower() == "true"
     app.run(host="0.0.0.0", port=port, debug=debug_mode)
-
