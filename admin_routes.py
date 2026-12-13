@@ -54,7 +54,6 @@ def is_admin_logged_in():
     return session.get("admin_authed") is True
 
 
-
 def get_csrf_token():
     token = session.get("_csrf_token")
     if not token:
@@ -72,15 +71,18 @@ def verify_csrf():
         abort(403)
 
 
+def _verify_admin_json_request():
+    if not is_admin_logged_in():
+        return jsonify({"error": "Admin session expired. Please log in again."}), 403
+    sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
+    expected = session.get("_csrf_token", "")
+    if not sent or not expected or not hmac.compare_digest(str(sent), str(expected)):
+        return jsonify({"error": "Invalid or missing CSRF token. Refresh the page and try again."}), 403
+    return None
+
+
 def require_admin():
     verify_csrf()
-
-
-def _get_openai_client():
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        return None
-    return OpenAI(api_key=api_key)
 
 
 def _project_root() -> Path:
@@ -197,7 +199,7 @@ def admin_dashboard():
         "db_uri": current_app.config.get("SQLALCHEMY_DATABASE_URI", "sqlite:///himyagiri.db"),
         "instance_path": current_app.instance_path,
         "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
-        "openai_model": os.getenv("OPENAI_MODEL", "gpt-5.6-luna"),
+        "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         "trek_count": len(treks),
         "batch_count": len(batches),
         "booking_count": len(bookings),
@@ -363,9 +365,9 @@ def delete_review(review_id):
 # --- TWO-BLOCK OPENAI CODE STUDIO ---
 @admin_bp.route("/admin/ai/code", methods=["POST"])
 def admin_ai_generate_code():
-    verify_csrf()
-    if not is_admin_logged_in():
-        return jsonify({"error": "Unauthorized"}), 403
+    auth_err = _verify_admin_json_request()
+    if auth_err:
+        return auth_err
 
     payload = request.get_json(silent=True) or {}
     instruction = str(payload.get("instruction", "")).strip()
@@ -390,21 +392,24 @@ def admin_ai_generate_code():
         "Return ONLY raw code without ``` markdown fences so it can be pasted directly and applied."
     )
 
-    client = OpenAI(api_key=api_key)
-    model_name = os.getenv("OPENAI_MODEL", "gpt-5.6-luna")
-    response = client.responses.create(model=model_name, input=prompt)
-    code_out = (getattr(response, "output_text", "") or "").strip()
-    code_out = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", code_out)
-    code_out = re.sub(r"\r?\n```\s*$", "", code_out)
-
-    return jsonify({"code": code_out, "target_file": target_file})
+    try:
+        client = OpenAI(api_key=api_key)
+        model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+        response = client.responses.create(model=model_name, input=prompt)
+        code_out = (getattr(response, "output_text", "") or "").strip()
+        code_out = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", code_out)
+        code_out = re.sub(r"\r?\n```\s*$", "", code_out)
+        return jsonify({"code": code_out, "target_file": target_file})
+    except Exception as exc:
+        current_app.logger.exception("OpenAI code generation failed")
+        return jsonify({"error": f"AI generation failed: {exc}"}), 500
 
 
 @admin_bp.route("/admin/ai/apply", methods=["POST"])
 def admin_ai_apply_code():
-    verify_csrf()
-    if not is_admin_logged_in():
-        return jsonify({"error": "Unauthorized"}), 403
+    auth_err = _verify_admin_json_request()
+    if auth_err:
+        return auth_err
 
     payload = request.get_json(silent=True) or {}
     code_to_apply = str(payload.get("code", ""))
@@ -416,24 +421,24 @@ def admin_ai_apply_code():
 
     try:
         file_path = _safe_target_file(target_file)
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        existing = file_path.read_text(encoding="utf-8", errors="replace") if file_path.exists() else ""
 
-    file_path.parent.mkdir(parents=True, exist_ok=True)
-    existing = file_path.read_text(encoding="utf-8", errors="replace") if file_path.exists() else ""
+        if mode == "replace_file":
+            updated = code_to_apply
+        elif mode == "append_before_body" and re.search(r"</body>", existing, flags=re.IGNORECASE):
+            updated = re.sub(r"(</body>)", code_to_apply + "\n\\1", existing, count=1, flags=re.IGNORECASE)
+        else:
+            updated = existing + ("\n" if existing and not existing.endswith("\n") else "") + code_to_apply + "\n"
 
-    if mode == "replace_file":
-        updated = code_to_apply
-    elif mode == "append_before_body" and re.search(r"</body>", existing, flags=re.IGNORECASE):
-        updated = re.sub(r"(</body>)", code_to_apply + "\n\\1", existing, count=1, flags=re.IGNORECASE)
-    else:
-        updated = existing + ("\n" if existing and not existing.endswith("\n") else "") + code_to_apply + "\n"
-
-    file_path.write_text(updated, encoding="utf-8")
-    return jsonify({
-        "status": "applied",
-        "message": f"Applied code to {target_file} ({mode}). Refresh to see updates."
-    })
+        file_path.write_text(updated, encoding="utf-8")
+        return jsonify({
+            "status": "applied",
+            "message": f"Applied code to {target_file} ({mode}). Refresh to see updates."
+        })
+    except Exception as exc:
+        current_app.logger.exception("Applying code failed")
+        return jsonify({"error": f"Failed to apply code: {exc}"}), 500
 
 
 @admin_bp.app_context_processor
