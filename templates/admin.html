@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <title>Admin Command Center | {{ brand }}</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
@@ -98,6 +99,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
         <div class="err">{{ error }}</div>
         {% endif %}
         <form method="post" action="/admin" style="display:grid;gap:14px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="login">
             <div>
                 <label for="password">Admin Password</label>
@@ -118,6 +120,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
             <a href="/admin/export-bookings.csv" class="btn-dark">Export Bookings CSV</a>
             <a href="/admin/export-batches.csv" class="btn-dark">Export Batches CSV</a>
             <form method="post" action="/admin">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="action" value="logout">
                 <button type="submit" class="btn-del">Log Out</button>
             </form>
@@ -167,6 +170,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
         <div class="card">
             <h2>Add New Trek</h2>
             <form method="post" action="/admin/treks/add" class="form-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div><label>Trek Title</label><input name="title" required placeholder="e.g., Sandakphu Ridge Trek"></div>
                 <div><label>Region</label><input name="region" required placeholder="e.g., West Bengal / Darjeeling"></div>
                 <div>
@@ -202,11 +206,13 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                         <td>&#8377;{{ t.price_inr }}</td>
                         <td>
                             <form method="post" action="/admin/treks/{{ t.id }}/delete" onsubmit="return confirm('Delete trek and its batches/reviews?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn-del">Delete</button>
                             </form>
                             <details style="margin-top:8px;">
                                 <summary>Edit Trek Details</summary>
                                 <form method="post" action="/admin/treks/{{ t.id }}/edit" class="form-grid" style="margin-top:10px;background:#f8faf9;padding:12px;border-radius:8px;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <div><label>Title</label><input name="title" value="{{ t.title }}" required></div>
                                     <div><label>Region</label><input name="region" value="{{ t.region }}" required></div>
                                     <div><label>Difficulty</label><input name="difficulty" value="{{ t.difficulty }}" required></div>
@@ -231,6 +237,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
         <div class="card">
             <h2>Add Departure Batch</h2>
             <form method="post" action="/admin/batches/add" class="form-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div>
                     <label>Trek</label>
                     <select name="trek_id" required>
@@ -256,6 +263,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                         <td><strong>{{ trek_names.get(b.trek_id, "Trek #" ~ b.trek_id) }}</strong></td>
                         <td>
                             <form method="post" action="/admin/batches/{{ b.id }}/edit" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input name="start_date" value="{{ b.start_date }}" style="width:130px;" required>
                                 <input type="number" name="seats_left" value="{{ b.seats_left }}" min="0" style="width:90px;" required>
                                 <button type="submit" class="btn-orange">Update</button>
@@ -263,6 +271,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                         </td>
                         <td>
                             <form method="post" action="/admin/batches/{{ b.id }}/delete" onsubmit="return confirm('Delete this batch?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn-del">Delete</button>
                             </form>
                         </td>
@@ -288,6 +297,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                         <td><small>{{ bk.razorpay_order_id or '-' }}</small></td>
                         <td>
                             <form method="post" action="/admin/bookings/{{ bk.id }}/status" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <select name="status" style="width:135px;">
                                     {% for st in ['Pending', 'Confirmed', 'Cancelled', 'Refunded'] %}
                                     <option value="{{ st }}" {% if bk.status == st %}selected{% endif %}>{{ st }}</option>
@@ -298,6 +308,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                         </td>
                         <td>
                             <form method="post" action="/admin/bookings/{{ bk.id }}/delete" onsubmit="return confirm('Delete this booking record?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn-del">Delete</button>
                             </form>
                         </td>
@@ -312,6 +323,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
         <div class="card">
             <h2>Add Featured Review</h2>
             <form method="post" action="/admin/reviews/add" class="form-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div>
                     <label>Trek</label>
                     <select name="trek_id" required>
@@ -349,6 +361,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                         <td>{{ r.comment }}</td>
                         <td>
                             <form method="post" action="/admin/reviews/{{ r.id }}/delete" onsubmit="return confirm('Delete this review?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn-del">Delete</button>
                             </form>
                         </td>
@@ -412,6 +425,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                 </select>
             </form>
             <form method="post" action="/admin/file/save">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="file_path" value="{{ selected_file }}">
                 <textarea name="content" class="code-area" rows="20">{{ file_content }}</textarea>
                 <div style="margin-top:12px;">
@@ -423,6 +437,10 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 </div>
 
 <script>
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
+}
+
 function showTab(name, btn) {
     document.querySelectorAll(".cat-section").forEach(s => s.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -439,7 +457,10 @@ async function generateAiCode() {
     try {
         const res = await fetch("/admin/ai/code", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": getCsrfToken()
+            },
             body: JSON.stringify({ instruction, target_file })
         });
         const data = await res.json();
@@ -467,7 +488,10 @@ async function applyPastedCode() {
     try {
         const res = await fetch("/admin/ai/apply", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": getCsrfToken()
+            },
             body: JSON.stringify({ code, target_file, mode })
         });
         const data = await res.json();
