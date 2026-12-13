@@ -1,0 +1,75 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />
+<meta name="description" content="Answers to common trekking fitness, altitude safety, gear packing, and booking questions with {{ brand }}.">
+<title>Trekking FAQ &amp; Guide | {{ brand }}</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+body { background: #f8faf9; color: #0f2537; }
+header {
+    background: #ffffff; padding: 16px 7%; display: flex; justify-content: space-between;
+    align-items: center; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(15, 37, 55, 0.08); gap: 16px;
+}
+.logo { font-size: 20px; font-weight: bold; color: #0f2537; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
+nav { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+nav a { text-decoration: none; color: #1f3547; font-size: 14px; font-weight: 600; }
+nav a:hover { color: #c98224; }
+.wrap { max-width: 920px; margin: 36px auto 64px; padding: 0 7%; }
+.hero-box {
+    background: #ffffff; border-radius: 14px; padding: 24px; margin-bottom: 20px;
+    box-shadow: 0 5px 18px rgba(15, 37, 55, 0.06); border-top: 4px solid #c98224;
+}
+.hero-box h1 { font-size: 28px; margin-bottom: 8px; }
+.hero-box p { color: #526675; font-size: 15px; line-height: 1.55; }
+.faq-card {
+    background: #ffffff; border-radius: 12px; padding: 20px 22px; margin-bottom: 14px;
+    box-shadow: 0 4px 14px rgba(15, 37, 55, 0.05);
+}
+.cat {
+    font-size: 11px; font-weight: bold; color: #c98224; text-transform: uppercase;
+    letter-spacing: 0.6px; display: block; margin-bottom: 6px;
+}
+.faq-card h2 { font-size: 19px; margin-bottom: 8px; color: #0f2537; }
+.faq-card p { font-size: 14px; line-height: 1.65; color: #334858; margin-bottom: 10px; }
+.faq-link { font-size: 13px; font-weight: bold; color: #0f2537; text-decoration: none; border-bottom: 2px solid #c98224; padding-bottom: 2px; }
+.faq-link:hover { color: #c98224; }
+</style>
+</head>
+<body>
+<header>
+    <a href="/" class="logo">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:40px;width:auto;object-fit:contain;border-radius:6px;">
+        <span>{{ brand }}</span>
+    </a>
+    <nav>
+        <a href="/">Home</a>
+        <a href="/#treks">Explore Treks</a>
+        <a href="/faq">FAQ</a>
+        <a href="/our-story">Our Story</a>
+        <a href="/my-bookings">My Bookings</a>
+    </nav>
+</header>
+
+<main class="wrap">
+    <section class="hero-box">
+        <h1>Trekking &amp; Travel Questions Answered</h1>
+        <p>Direct answers on trek fitness, high-altitude safety, packing essentials, and batch bookings with {{ brand }}.</p>
+    </section>
+
+    {% for item in faqs %}
+    <article class="faq-card">
+        <span class="cat">{{ item.category }}</span>
+        <h2>{{ item.q }}</h2>
+        <p>{{ item.a }}</p>
+        {% if item.link_url and item.link_text %}
+        <a class="faq-link" href="{{ item.link_url }}">{{ item.link_text }}</a>
+        {% endif %}
+    </article>
+    {% endfor %}
+</main>
+</body>
+</html>

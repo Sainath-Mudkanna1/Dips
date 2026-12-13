@@ -196,6 +196,52 @@ def booking_receipt(booking_id):
     )
 
 
+@main_bp.route("/faq")
+def faq():
+    faqs = [
+        {
+            "category": "Trekking Basics",
+            "q": "How fit do I need to be for a moderate trek?",
+            "a": "You do not need extreme athletic training, but building cardiovascular stamina for 3 to 4 weeks before departure helps a lot. Aim to jog or briskly walk 4 to 5 km in under 35 to 40 minutes and climb stairs steadily.",
+            "link_text": "Explore Treks",
+            "link_url": "/#treks",
+        },
+        {
+            "category": "Trekking Basics",
+            "q": "Can beginners join Himalayan or Sahyadri treks?",
+            "a": "Yes. Choose a trek that matches your current stamina and experience level, check the altitude and daily walking hours on the trek page, and use the Trek Suggester if you want options filtered by days, budget, and difficulty.",
+            "link_text": "Open Trek Suggester",
+            "link_url": "/suggest",
+        },
+        {
+            "category": "Altitude & Safety",
+            "q": "What is Acute Mountain Sickness (AMS) and how can trekkers lower the risk?",
+            "a": "AMS is altitude sickness caused by ascending faster than your body can acclimatize at higher elevations. Gradual itinerary pacing, drinking water regularly, reporting headaches or nausea early to your trek leader, and avoiding alcohol or sleeping pills help reduce risk.",
+            "link_text": "Read Our Story",
+            "link_url": "/our-story",
+        },
+        {
+            "category": "Gear & Packing",
+            "q": "What shoes and clothing should I pack for mountain treks?",
+            "a": "Carry broken-in trekking shoes with reliable sole grip, moisture-wicking base layers, a warm fleece or insulated jacket, a windproof/waterproof outer layer, wool socks, a headlamp, and a daypack with a rain cover.",
+            "link_text": "View Booking & Cancellation Policies",
+            "link_url": "/policies",
+        },
+        {
+            "category": "Bookings & Batches",
+            "q": "How do I check my booking status or cancel a trek booking?",
+            "a": "Go to My Bookings, look up your bookings by your phone number, and review or cancel an active booking if your plans change. Available batch seats update automatically when a booking is cancelled.",
+            "link_text": "Go to My Bookings",
+            "link_url": "/my-bookings",
+        },
+    ]
+    return render_template(
+        "faq.html",
+        brand=current_app.config["BRAND_NAME"],
+        faqs=faqs,
+    )
+
+
 @main_bp.route("/admin/export-bookings.csv")
 def export_bookings_csv():
     if session.get("admin_authed") is not True:
