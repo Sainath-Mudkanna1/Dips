@@ -5,6 +5,7 @@ import secrets
 import time
 from pathlib import Path
 from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, session, url_for
+from google import genai
 from openai import OpenAI
 from models import db, Trek, Batch, Booking, Review
 
@@ -114,6 +115,29 @@ def _list_project_files():
     return files
 
 
+def _strip_code_fences(text: str) -> str:
+    cleaned = (text or "").strip()
+    cleaned = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", cleaned)
+    cleaned = re.sub(r"\r?\n```\s*$", "", cleaned)
+    return cleaned.strip()
+
+
+def _generate_with_gemini(prompt: str) -> str:
+    gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    if not gemini_key:
+        raise RuntimeError("Neither OPENAI_API_KEY succeeded nor GEMINI_API_KEY / GOOGLE_API_KEY is set.")
+    client = genai.Client(api_key=gemini_key)
+    try:
+        model_name = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
+        response = client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+        )
+        return _strip_code_fences(getattr(response, "text", "") or "")
+    finally:
+        client.close()
+
+
 @admin_bp.before_app_request
 def configure_session_security():
     is_prod = os.getenv("FLASK_DEBUG", "false").lower() not in ("1", "true", "yes") or bool(os.getenv("RENDER"))
@@ -199,7 +223,9 @@ def admin_dashboard():
         "db_uri": current_app.config.get("SQLALCHEMY_DATABASE_URI", "sqlite:///himyagiri.db"),
         "instance_path": current_app.instance_path,
         "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
+        "gemini_configured": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
         "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
         "trek_count": len(treks),
         "batch_count": len(batches),
         "booking_count": len(bookings),
@@ -362,7 +388,7 @@ def delete_review(review_id):
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
-# --- TWO-BLOCK OPENAI CODE STUDIO ---
+# --- TWO-BLOCK CODE STUDIO (OPENAI WITH AUTOMATIC GEMINI FALLBACK) ---
 @admin_bp.route("/admin/ai/code", methods=["POST"])
 def admin_ai_generate_code():
     auth_err = _verify_admin_json_request()
@@ -374,10 +400,6 @@ def admin_ai_generate_code():
     target_file = str(payload.get("target_file", "templates/index.html")).strip()
     if not instruction:
         return jsonify({"error": "Please enter what you want the AI to change."}), 400
-
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        return jsonify({"error": "OPENAI_API_KEY is not set in environment variables."}), 500
 
     try:
         file_path = _safe_target_file(target_file)
@@ -392,17 +414,23 @@ def admin_ai_generate_code():
         "Return ONLY raw code without ``` markdown fences so it can be pasted directly and applied."
     )
 
+    openai_key = (os.getenv("OPENAI_API_KEY") or "").strip()
+    if openai_key:
+        try:
+            client = OpenAI(api_key=openai_key)
+            model_name = (os.getenv("OPENAI_MODEL") or "gpt-4o-mini").strip()
+            response = client.responses.create(model=model_name, input=prompt)
+            code_out = _strip_code_fences(getattr(response, "output_text", "") or "")
+            return jsonify({"code": code_out, "target_file": target_file, "provider": "openai"})
+        except Exception as oai_exc:
+            current_app.logger.warning("OpenAI code generation failed; falling back to Gemini: %s", oai_exc)
+
     try:
-        client = OpenAI(api_key=api_key)
-        model_name = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-        response = client.responses.create(model=model_name, input=prompt)
-        code_out = (getattr(response, "output_text", "") or "").strip()
-        code_out = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", code_out)
-        code_out = re.sub(r"\r?\n```\s*$", "", code_out)
-        return jsonify({"code": code_out, "target_file": target_file})
-    except Exception as exc:
-        current_app.logger.exception("OpenAI code generation failed")
-        return jsonify({"error": f"AI generation failed: {exc}"}), 500
+        code_out = _generate_with_gemini(prompt)
+        return jsonify({"code": code_out, "target_file": target_file, "provider": "gemini"})
+    except Exception as gem_exc:
+        current_app.logger.exception("Gemini fallback code generation failed")
+        return jsonify({"error": f"AI generation failed: {gem_exc}"}), 500
 
 
 @admin_bp.route("/admin/ai/apply", methods=["POST"])

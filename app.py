@@ -1,13 +1,14 @@
 ﻿import os
 from dotenv import load_dotenv
 from flask import Flask, jsonify
+
+load_dotenv()
+
 from models import db, Trek, Batch, Review
 from routes import main_bp
 from admin_routes import admin_bp
 from reviews_api import reviews_bp
 from otp_api import otp_bp, ensure_otp_table
-
-load_dotenv()
 
 app = Flask(__name__)
 app.config["BRAND_NAME"] = os.getenv("APP_NAME", "Himyagiri Venture")

@@ -1,0 +1,105 @@
+[1mdiff --git a/templates/admin.html b/templates/admin.html[m
+[1mindex 527e891..f19a9d1 100644[m
+[1m--- a/templates/admin.html[m
+[1m+++ b/templates/admin.html[m
+[36m@@ -1,8 +1,9 @@[m
+[31m-<!DOCTYPE html>[m
+[32m+[m[32m﻿<!DOCTYPE html>[m
+ <html lang="en">[m
+ <head>[m
+ <meta charset="UTF-8">[m
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
+[32m+[m[32m<meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />[m
+ <meta name="csrf-token" content="{{ csrf_token() }}">[m
+ <title>Admin Command Center | {{ brand }}</title>[m
+ <style>[m
+[1mdiff --git a/templates/base.html b/templates/base.html[m
+[1mindex 4d0e4a3..7e083a5 100644[m
+[1m--- a/templates/base.html[m
+[1m+++ b/templates/base.html[m
+[36m@@ -1,8 +1,9 @@[m
+[31m-<!doctype html>[m
+[32m+[m[32m﻿<!doctype html>[m
+ <html lang="en">[m
+ <head>[m
+   <meta charset="utf-8" />[m
+   <meta name="viewport" content="width=device-width, initial-scale=1" />[m
+[32m+[m[32m<meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />[m
+   <title>{% block title %}{{ brand }}{% endblock %}</title>[m
+   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />[m
+ <link rel="preconnect" href="https://fonts.googleapis.com">[m
+[1mdiff --git a/templates/index.html b/templates/index.html[m
+[1mindex 2d76257..71c2422 100644[m
+[1m--- a/templates/index.html[m
+[1m+++ b/templates/index.html[m
+[36m@@ -1,8 +1,9 @@[m
+[31m-<!DOCTYPE html>[m
+[32m+[m[32m﻿<!DOCTYPE html>[m
+ <html lang="en">[m
+ <head>[m
+ <meta charset="UTF-8">[m
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
+[32m+[m[32m<meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />[m
+ <title>{{ brand }} | Adventure &amp; Travel</title>[m
+ [m
+ <link rel="preconnect" href="https://fonts.googleapis.com">[m
+[1mdiff --git a/templates/my_bookings.html b/templates/my_bookings.html[m
+[1mindex b6c3e62..3b8c4ed 100644[m
+[1m--- a/templates/my_bookings.html[m
+[1m+++ b/templates/my_bookings.html[m
+[36m@@ -1,8 +1,9 @@[m
+[31m-<!DOCTYPE html>[m
+[32m+[m[32m﻿<!DOCTYPE html>[m
+ <html lang="en">[m
+ <head>[m
+ <meta charset="UTF-8">[m
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
+[32m+[m[32m<meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />[m
+ <title>My Bookings | {{ brand or "Himyagiri Ventures" }}</title>[m
+ <link rel="preconnect" href="https://fonts.googleapis.com">[m
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>[m
+[1mdiff --git a/templates/our_story.html b/templates/our_story.html[m
+[1mindex 67c172d..6d17fff 100644[m
+[1m--- a/templates/our_story.html[m
+[1m+++ b/templates/our_story.html[m
+[36m@@ -1,8 +1,9 @@[m
+[31m-<!DOCTYPE html>[m
+[32m+[m[32m﻿<!DOCTYPE html>[m
+ <html lang="en">[m
+ <head>[m
+ <meta charset="UTF-8">[m
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
+[32m+[m[32m<meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />[m
+ <title>Our Story | {{ brand }} — Trek · Travel · Explore</title>[m
+ [m
+ <style>[m
+[1mdiff --git a/templates/suggest.html b/templates/suggest.html[m
+[1mindex 965111d..e1b8a9d 100644[m
+[1m--- a/templates/suggest.html[m
+[1m+++ b/templates/suggest.html[m
+[36m@@ -1,8 +1,9 @@[m
+[31m-<!DOCTYPE html>[m
+[32m+[m[32m﻿<!DOCTYPE html>[m
+ <html lang="en">[m
+ <head>[m
+ <meta charset="UTF-8">[m
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
+[32m+[m[32m<meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />[m
+ <title>Suggest a Trek | {{ brand or "Himyagiri Ventures" }}</title>[m
+ <style>[m
+ * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }[m
+[1mdiff --git a/templates/trek_detail.html b/templates/trek_detail.html[m
+[1mindex bfc6221..1417ff1 100644[m
+[1m--- a/templates/trek_detail.html[m
+[1m+++ b/templates/trek_detail.html[m
+[36m@@ -1,8 +1,9 @@[m
+[31m-<!DOCTYPE html>[m
+[32m+[m[32m﻿<!DOCTYPE html>[m
+ <html lang="en">[m
+ <head>[m
+ <meta charset="UTF-8">[m
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">[m
+[32m+[m[32m<meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />[m
+ <title>{{ trek.title }} | {{ brand or "Himyagiri Ventures" }}</title>[m
+ <link rel="preconnect" href="https://fonts.googleapis.com">[m
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>[m
