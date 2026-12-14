@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />
-<meta name="description" content="Explore Himalayan and Sahyadri treks, batches, reviews, and trekking guides with {{ brand }}." />
+<meta name="description" content="Explore Himalayan and Sahyadri treks, trips, batches, reviews, and trekking guides with {{ brand }}." />
 <title>{{ brand }} | Adventure &amp; Travel</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -271,7 +271,7 @@ nav a:hover {
     border: 1px solid #ddd;
     border-radius: 8px;
     background: white;
-    min-width: 180px;
+    min-width: 170px;
     color: #17231e;
 }
 
@@ -642,27 +642,33 @@ footer p, footer a {
         <h1>Explore the Majestic Himalayas</h1>
         <p>Discover curated mountain trails, sacred journeys, and memorable adventures across India.</p>
         <div class="search-box">
-            <input id="searchInput" type="text" placeholder="Search treks by name (e.g., Kedarkantha, Harishchandragad)...">
+            <input id="searchInput" type="text" placeholder="Search treks or trips by name (e.g., Kedarkantha, Spiti)...">
             <button type="button" onclick="filterTreks()">Search</button>
         </div>
     </div>
 </section>
 
-<!-- TREKS -->
+<!-- TREKS & TRIPS -->
 
 <section class="section section-bg-treks" id="treks">
 
     <div class="section-heading">
 
-        <small>EXPLORE EXPEDITIONS</small>
+        <small>EXPLORE EXPEDITIONS &amp; TRIPS</small>
 
         <h2>Find Your Next Journey</h2>
 
-        <p>Discover beautiful destinations and unforgettable adventures.</p>
+        <p>Discover beautiful destinations, mountain trails, and unforgettable trips.</p>
 
     </div>
 
     <div class="filters">
+
+        <select id="typeFilter" onchange="filterTreks()">
+            <option value="All">All Types (Treks &amp; Trips)</option>
+            <option value="Trek">Treks</option>
+            <option value="Trip">Trips</option>
+        </select>
 
         <select id="regionFilter" onchange="filterTreks()">
             <option value="All">All Regions</option>
@@ -696,18 +702,20 @@ footer p, footer a {
 
     <div class="trek-grid" id="trekGrid">
         {% for t in treks %}
+        {% set item_type = t.category_type or "Trek" %}
         {% set season_tag = "Winter" if "Kedarkantha" in t.title else ("Weekend" if t.duration_days <= 3 else "Summer") %}
         <div class="card"
              data-name="{{ t.title }}"
+             data-type="{{ item_type }}"
              data-region="{{ t.region }}"
              data-difficulty="{{ t.difficulty }}"
              data-price="{{ t.price_inr }}"
              data-category="{{ season_tag }} {{ t.difficulty }}">
 
-            <img src="{{ fallback_imgs[(loop.index0) % (fallback_imgs|length)] }}" alt="{{ t.title }}">
+            <img src="{{ t.image_url or fallback_imgs[(loop.index0) % (fallback_imgs|length)] }}" alt="{{ t.title }}">
 
             <div class="card-content">
-                <span class="location">{{ t.region|upper }}</span>
+                <span class="location">{{ item_type|upper }} &bull; {{ t.region|upper }}</span>
 
                 <h3>{{ t.title }}</h3>
 
@@ -740,7 +748,7 @@ footer p, footer a {
     <div class="section-heading">
         <small>TREKKER VOICES</small>
         <h2>Verified Trail Reviews</h2>
-        <p>Filter stories by trek or rating, or add your own experience from the trail.</p>
+        <p>Filter stories by trek, trip, or rating, or add your own experience.</p>
     </div>
 
     <div class="reviews-layout">
@@ -749,7 +757,7 @@ footer p, footer a {
             <form id="reviewForm">
                 <select id="reviewTrekId" required>
                     {% for t in treks %}
-                        <option value="{{ t.id }}">{{ t.title }}</option>
+                        <option value="{{ t.id }}">[{{ t.category_type or "Trek" }}] {{ t.title }}</option>
                     {% endfor %}
                 </select>
                 <input id="reviewerName" type="text" placeholder="Your Name" required />
@@ -760,7 +768,7 @@ footer p, footer a {
                     <option value="2">2 Stars - Needs Work</option>
                     <option value="1">1 Star - Poor</option>
                 </select>
-                <textarea id="reviewComment" rows="3" placeholder="Share trail conditions, camp stay, or trek leader feedback..." required></textarea>
+                <textarea id="reviewComment" rows="3" placeholder="Share trail conditions, camp stay, or leader feedback..." required></textarea>
                 <button type="submit">Publish Review</button>
             </form>
             <p id="reviewFeedback" style="margin-top:10px; font-size:13px; color:#c98224;"></p>
@@ -769,9 +777,9 @@ footer p, footer a {
         <div>
             <div class="review-filters">
                 <select id="filterReviewTrek" onchange="loadReviews()">
-                    <option value="">All Treks</option>
+                    <option value="">All Treks &amp; Trips</option>
                     {% for t in treks %}
-                        <option value="{{ t.id }}">{{ t.title }}</option>
+                        <option value="{{ t.id }}">[{{ t.category_type or "Trek" }}] {{ t.title }}</option>
                     {% endfor %}
                 </select>
                 <select id="filterReviewRating" onchange="loadReviews()">
@@ -815,7 +823,7 @@ footer p, footer a {
         <div>
             <h3>Quick Links</h3>
             <p><a href="/">Home</a></p>
-            <p><a href="#treks">Explore Treks</a></p>
+            <p><a href="#treks">Explore Treks &amp; Trips</a></p>
             <p><a href="#reviews">Reviews</a></p>
             <p><a href="/suggest">Trek Matcher</a></p>
             <p><a href="/my-bookings">My Bookings</a></p>
@@ -852,6 +860,7 @@ function categoryFilter(category, button) {
 function filterTreks() {
     const searchInput = document.getElementById("searchInput");
     const search = searchInput ? searchInput.value.toLowerCase() : "";
+    const itemType = document.getElementById("typeFilter") ? document.getElementById("typeFilter").value : "All";
     const region = document.getElementById("regionFilter").value;
     const difficulty = document.getElementById("difficultyFilter").value;
     const sort = document.getElementById("sortFilter").value;
@@ -861,17 +870,19 @@ function filterTreks() {
 
     cards.forEach(card => {
         const name = card.dataset.name.toLowerCase();
+        const cardType = card.dataset.type || "Trek";
         const cardRegion = card.dataset.region;
         const cardDifficulty = card.dataset.difficulty;
         const cardCategory = card.dataset.category;
 
         const matchesSearch = name.includes(search);
+        const matchesType = itemType === "All" || cardType === itemType;
         const matchesRegion = region === "All" || cardRegion === region;
         const matchesDifficulty = difficulty === "All" || cardDifficulty === difficulty;
         const matchesCategory = selectedCategory === "All" || cardCategory.includes(selectedCategory);
 
         card.style.display =
-            matchesSearch && matchesRegion && matchesDifficulty && matchesCategory ? "block" : "none";
+            matchesSearch && matchesType && matchesRegion && matchesDifficulty && matchesCategory ? "block" : "none";
     });
 
     if (sort !== "default") {

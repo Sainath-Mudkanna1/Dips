@@ -1,12 +1,17 @@
+import base64
 import hmac
+import json
 import os
 import re
 import secrets
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, session, url_for
 from google import genai
 from openai import OpenAI
+from werkzeug.utils import secure_filename
 from models import db, Trek, Batch, Booking, Review
 
 admin_bp = Blueprint("admin_bp", __name__)
@@ -17,6 +22,20 @@ _MAX_ATTEMPTS = 5
 _LOCKOUT_SECONDS = 300
 
 ALLOWED_EDITABLE_EXTS = {".html", ".css", ".js", ".py", ".txt", ".json", ".md"}
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+
+DEFAULT_TRIP_PHOTOS = [
+    "/static/images/hero/slide%20(1).png",
+    "/static/images/hero/slide%20(3).png",
+    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=900",
+]
+
+DEFAULT_TREK_PHOTOS = [
+    "/static/images/hero/slide%20(2).png",
+    "/static/images/hero/slide%20(4).png",
+    "/static/images/hero/slide%20(5).png",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=900",
+]
 
 
 def _client_key():
@@ -115,6 +134,33 @@ def _list_project_files():
     return files
 
 
+def _auto_pick_photo(title: str, region: str, category_type: str) -> str:
+    kind = (category_type or "Trek").strip().lower()
+    text = f"{title} {region}".lower()
+    if kind == "trip":
+        idx = abs(hash(text)) % len(DEFAULT_TRIP_PHOTOS)
+        return DEFAULT_TRIP_PHOTOS[idx]
+    idx = abs(hash(text)) % len(DEFAULT_TREK_PHOTOS)
+    return DEFAULT_TREK_PHOTOS[idx]
+
+
+def _resolve_photo(file_storage, manual_url: str, title: str, region: str, category_type: str) -> str:
+    if file_storage and file_storage.filename:
+        ext = Path(file_storage.filename).suffix.lower()
+        if ext in ALLOWED_IMAGE_EXTS:
+            upload_dir = _project_root() / "static" / "uploads"
+            upload_dir.mkdir(parents=True, exist_ok=True)
+            safe_name = f"{secrets.token_hex(6)}_{secure_filename(file_storage.filename)}"
+            file_storage.save(upload_dir / safe_name)
+            return f"/static/uploads/{safe_name}"
+
+    cleaned_url = (manual_url or "").strip()
+    if cleaned_url:
+        return cleaned_url
+
+    return _auto_pick_photo(title, region, category_type)
+
+
 def _strip_code_fences(text: str) -> str:
     cleaned = (text or "").strip()
     cleaned = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", cleaned)
@@ -126,16 +172,91 @@ def _generate_with_gemini(prompt: str) -> str:
     gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
     if not gemini_key:
         raise RuntimeError("Neither OPENAI_API_KEY succeeded nor GEMINI_API_KEY / GOOGLE_API_KEY is set.")
+
+    primary_model = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
+    candidate_models = []
+    for m in (primary_model, "gemini-2.5-flash", "gemini-2.5-flash-lite"):
+        if m and m not in candidate_models:
+            candidate_models.append(m)
+
     client = genai.Client(api_key=gemini_key)
+    last_exc = None
     try:
-        model_name = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
-        response = client.models.generate_content(
-            model=model_name,
-            contents=prompt,
-        )
-        return _strip_code_fences(getattr(response, "text", "") or "")
+        for model_name in candidate_models:
+            for attempt in range(2):
+                try:
+                    response = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                    )
+                    text = _strip_code_fences(getattr(response, "text", "") or "")
+                    if text:
+                        return text
+                except Exception as exc:
+                    last_exc = exc
+                    err_str = str(exc)
+                    is_transient = any(code in err_str for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED"))
+                    current_app.logger.warning(
+                        "Gemini model %s (attempt %d) failed: %s", model_name, attempt + 1, exc
+                    )
+                    if is_transient and attempt == 0:
+                        time.sleep(1.5)
+                        continue
+                    break
+        raise RuntimeError(f"All Gemini fallback models failed: {last_exc}")
     finally:
         client.close()
+
+
+def _commit_file_to_github(rel_path: str, content: str, commit_message: str) -> tuple[bool, str]:
+    token = (os.getenv("GITHUB_TOKEN") or "").strip()
+    repo = (os.getenv("GITHUB_REPO") or "").strip()
+    branch = (os.getenv("GITHUB_BRANCH") or "main").strip()
+
+    if not token or not repo:
+        return False, "GITHUB_TOKEN or GITHUB_REPO not set; saved locally only."
+
+    clean_path = rel_path.lstrip("/")
+    api_url = f"https://api.github.com/repos/{repo}/contents/{clean_path}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+        "User-Agent": "Himyagiri-Admin-Sync",
+    }
+
+    sha = None
+    try:
+        req = urllib.request.Request(f"{api_url}?ref={branch}", headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            existing_data = json.loads(resp.read().decode("utf-8"))
+            sha = existing_data.get("sha")
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            return False, f"GitHub lookup failed ({e.code}): {e.reason}"
+
+    payload = {
+        "message": commit_message,
+        "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+        "branch": branch,
+    }
+    if sha:
+        payload["sha"] = sha
+
+    try:
+        put_req = urllib.request.Request(
+            api_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="PUT",
+        )
+        with urllib.request.urlopen(put_req, timeout=15) as resp:
+            if resp.status in (200, 201):
+                return True, f"Synced {clean_path} to GitHub ({branch})."
+            return False, f"Unexpected GitHub status: {resp.status}"
+    except Exception as exc:
+        return False, f"GitHub commit error: {exc}"
 
 
 @admin_bp.before_app_request
@@ -224,6 +345,7 @@ def admin_dashboard():
         "instance_path": current_app.instance_path,
         "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
+        "github_sync_configured": bool(os.getenv("GITHUB_TOKEN") and os.getenv("GITHUB_REPO")),
         "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
         "trek_count": len(treks),
@@ -257,22 +379,41 @@ def save_project_file():
     rel_path = request.form.get("file_path", "").strip()
     content = request.form.get("content", "")
     target = _safe_target_file(rel_path)
+    clean_rel = target.relative_to(_project_root()).as_posix()
+
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
-    return redirect(url_for("admin_bp.admin_dashboard", file=target.relative_to(_project_root()).as_posix()))
+
+    ok, msg = _commit_file_to_github(clean_rel, content, f"Admin file edit: {clean_rel}")
+    if not ok:
+        current_app.logger.warning(msg)
+
+    return redirect(url_for("admin_bp.admin_dashboard", file=clean_rel))
 
 
-# --- TREK CRUD ---
+# --- TREK & TRIP CRUD ---
 @admin_bp.route("/admin/treks/add", methods=["POST"])
 def add_trek():
     require_admin()
+    title = request.form.get("title", "").strip()
+    region = request.form.get("region", "").strip()
+    category_type = request.form.get("category_type", "Trek").strip() or "Trek"
+    photo_url = _resolve_photo(
+        request.files.get("photo"),
+        request.form.get("image_url", ""),
+        title,
+        region,
+        category_type,
+    )
     t = Trek(
-        title=request.form.get("title", "").strip(),
-        region=request.form.get("region", "").strip(),
+        title=title,
+        category_type=category_type,
+        region=region,
         difficulty=request.form.get("difficulty", "Moderate").strip(),
         duration_days=int(request.form.get("duration_days", 1)),
         altitude_ft=int(request.form.get("altitude_ft", 0)),
         price_inr=int(request.form.get("price_inr", 0)),
+        image_url=photo_url,
         summary=request.form.get("summary", "").strip(),
         itinerary=request.form.get("itinerary", "").strip(),
         inclusions=request.form.get("inclusions", "").strip(),
@@ -286,8 +427,13 @@ def add_trek():
 def edit_trek(trek_id):
     require_admin()
     t = Trek.query.get_or_404(trek_id)
-    t.title = request.form.get("title", t.title).strip()
-    t.region = request.form.get("region", t.region).strip()
+    title = request.form.get("title", t.title).strip()
+    region = request.form.get("region", t.region).strip()
+    category_type = request.form.get("category_type", getattr(t, "category_type", "Trek")).strip() or "Trek"
+
+    t.title = title
+    t.region = region
+    t.category_type = category_type
     t.difficulty = request.form.get("difficulty", t.difficulty).strip()
     t.duration_days = int(request.form.get("duration_days", t.duration_days))
     t.altitude_ft = int(request.form.get("altitude_ft", t.altitude_ft))
@@ -295,6 +441,16 @@ def edit_trek(trek_id):
     t.summary = request.form.get("summary", t.summary).strip()
     t.itinerary = request.form.get("itinerary", t.itinerary or "").strip()
     t.inclusions = request.form.get("inclusions", t.inclusions or "").strip()
+
+    uploaded = request.files.get("photo")
+    manual_url = request.form.get("image_url", "").strip()
+    if uploaded and uploaded.filename:
+        t.image_url = _resolve_photo(uploaded, "", title, region, category_type)
+    elif manual_url:
+        t.image_url = manual_url
+    elif not getattr(t, "image_url", None):
+        t.image_url = _auto_pick_photo(title, region, category_type)
+
     db.session.commit()
     return redirect(url_for("admin_bp.admin_dashboard"))
 
@@ -460,9 +616,14 @@ def admin_ai_apply_code():
             updated = existing + ("\n" if existing and not existing.endswith("\n") else "") + code_to_apply + "\n"
 
         file_path.write_text(updated, encoding="utf-8")
+        clean_rel = file_path.relative_to(_project_root()).as_posix()
+        gh_ok, gh_msg = _commit_file_to_github(clean_rel, updated, f"Admin AI Studio update: {clean_rel}")
+        if not gh_ok:
+            current_app.logger.warning(gh_msg)
+
         return jsonify({
             "status": "applied",
-            "message": f"Applied code to {target_file} ({mode}). Refresh to see updates."
+            "message": f"Applied code to {clean_rel} ({mode}). {gh_msg}"
         })
     except Exception as exc:
         current_app.logger.exception("Applying code failed")

@@ -10,10 +10,18 @@ from admin_routes import admin_bp
 from reviews_api import reviews_bp
 from otp_api import otp_bp, ensure_otp_table
 
+
+def _resolve_database_uri() -> str:
+    raw_uri = (os.getenv("DATABASE_URL") or "sqlite:///himyagiri.db").strip()
+    if raw_uri.startswith("postgres://"):
+        raw_uri = raw_uri.replace("postgres://", "postgresql://", 1)
+    return raw_uri
+
+
 app = Flask(__name__)
 app.config["BRAND_NAME"] = os.getenv("APP_NAME", "Himyagiri Venture")
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-secret")
-app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_URL", "sqlite:///himyagiri.db")
+app.config["SQLALCHEMY_DATABASE_URI"] = _resolve_database_uri()
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
@@ -101,5 +109,5 @@ with app.app_context():
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 5000))
-    debug_mode = os.getenv("FLASK_DEBUG", "true").lower() == "true"
+    debug_mode = os.getenv("FLASK_DEBUG", "false").lower() in ("1", "true", "yes")
     app.run(host="0.0.0.0", port=port, debug=debug_mode)

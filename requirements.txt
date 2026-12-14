@@ -5,3 +5,4 @@ gunicorn
 razorpay
 openai
 google-genai
+psycopg2-binary

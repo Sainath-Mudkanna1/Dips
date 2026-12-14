@@ -7,7 +7,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>Admin Command Center | {{ brand }}</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
 body { background: #f8faf9; color: #0f2537; }
 header {
     background: #ffffff; padding: 16px 7%; display: flex; justify-content: space-between;
@@ -72,9 +72,9 @@ th { color: #526675; font-size: 11px; text-transform: uppercase; }
 details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size: 12px; }
 @media (max-width: 900px) { .stats-grid, .form-grid { grid-template-columns: 1fr; } }
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
+<link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
+<link href="[https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap](https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap)" rel="stylesheet">
 </head>
 <body>
 
@@ -95,7 +95,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 <div class="wrap">
     <div class="login-card">
         <h1>Admin Sign In</h1>
-        <p>Full access to treks, batches, bookings, reviews, AI code studio, file editor, and exports.</p>
+        <p>Full access to treks &amp; trips, batches, bookings, reviews, AI code studio, file editor, and exports.</p>
         {% if error %}
         <div class="err">{{ error }}</div>
         {% endif %}
@@ -115,7 +115,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
     <div class="top-bar">
         <div>
             <h1>Admin Master Control Center</h1>
-            <p style="color:#526675;font-size:14px;margin-top:4px;">Complete control over database records, exports, OpenAI code studio, and project files.</p>
+            <p style="color:#526675;font-size:14px;margin-top:4px;">Complete control over treks &amp; trips, batches, bookings, reviews, AI studio, and project files.</p>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             <a href="/admin/export-bookings.csv" class="btn-dark">Export Bookings CSV</a>
@@ -130,11 +130,11 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 
     <div class="cat-tabs">
         <button type="button" class="tab-btn active" onclick="showTab('overview', this)">1. Overview &amp; Routes</button>
-        <button type="button" class="tab-btn" onclick="showTab('treks', this)">2. Treks ({{ treks|length }})</button>
+        <button type="button" class="tab-btn" onclick="showTab('treks', this)">2. Treks &amp; Trips ({{ treks|length }})</button>
         <button type="button" class="tab-btn" onclick="showTab('batches', this)">3. Batches ({{ batches|length }})</button>
         <button type="button" class="tab-btn" onclick="showTab('bookings', this)">4. Bookings ({{ bookings|length }})</button>
         <button type="button" class="tab-btn" onclick="showTab('reviews', this)">5. Reviews ({{ reviews|length }})</button>
-        <button type="button" class="tab-btn" onclick="showTab('ai-studio', this)">6. Two-Block OpenAI Studio</button>
+        <button type="button" class="tab-btn" onclick="showTab('ai-studio', this)">6. Two-Block AI Studio</button>
         <button type="button" class="tab-btn" onclick="showTab('file-editor', this)">7. Direct File Editor</button>
     </div>
 
@@ -142,7 +142,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
         <div class="card">
             <h2>Live Database &amp; System Status</h2>
             <div class="stats-grid">
-                <div class="stat-box"><small>Total Treks</small><strong>{{ info.trek_count }}</strong></div>
+                <div class="stat-box"><small>Total Treks &amp; Trips</small><strong>{{ info.trek_count }}</strong></div>
                 <div class="stat-box"><small>Departure Batches</small><strong>{{ info.batch_count }}</strong></div>
                 <div class="stat-box"><small>Total Bookings</small><strong>{{ info.booking_count }}</strong></div>
                 <div class="stat-box"><small>Trekker Reviews</small><strong>{{ info.review_count }}</strong></div>
@@ -153,6 +153,8 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                 <tr><td>Database URI</td><td>{{ info.db_uri }}</td></tr>
                 <tr><td>Instance Folder</td><td>{{ info.instance_path }}</td></tr>
                 <tr><td>OpenAI API Configured</td><td>{{ "Yes (" ~ info.openai_model ~ ")" if info.openai_configured else "No (set OPENAI_API_KEY)" }}</td></tr>
+                <tr><td>Gemini Fallback Configured</td><td>{{ "Yes (" ~ info.gemini_model ~ ")" if info.gemini_configured else "No (set GEMINI_API_KEY)" }}</td></tr>
+                <tr><td>GitHub Auto-Sync</td><td>{{ "Enabled" if info.github_sync_configured else "Off (set GITHUB_TOKEN & GITHUB_REPO)" }}</td></tr>
             </table>
         </div>
 
@@ -169,13 +171,20 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 
     <section id="tab-treks" class="cat-section">
         <div class="card">
-            <h2>Add New Trek</h2>
-            <form method="post" action="/admin/treks/add" class="form-grid">
+            <h2>Add New Trek or Trip</h2>
+            <form method="post" action="/admin/treks/add" enctype="multipart/form-data" class="form-grid">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div><label>Trek Title</label><input name="title" required placeholder="e.g., Sandakphu Ridge Trek"></div>
-                <div><label>Region</label><input name="region" required placeholder="e.g., West Bengal / Darjeeling"></div>
+                <div><label>Title</label><input name="title" required placeholder="e.g., Sandakphu Ridge Trek or Spiti Road Trip"></div>
                 <div>
-                    <label>Difficulty</label>
+                    <label>Type</label>
+                    <select name="category_type">
+                        <option value="Trek" selected>Trek</option>
+                        <option value="Trip">Trip</option>
+                    </select>
+                </div>
+                <div><label>Region</label><input name="region" required placeholder="e.g., Himachal Pradesh / Uttarakhand"></div>
+                <div>
+                    <label>Difficulty / Pace</label>
                     <select name="difficulty">
                         <option value="Easy">Easy</option>
                         <option value="Easy-Moderate">Easy-Moderate</option>
@@ -184,42 +193,58 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                     </select>
                 </div>
                 <div><label>Duration (Days)</label><input type="number" name="duration_days" value="5" min="1" required></div>
-                <div><label>Altitude (FT)</label><input type="number" name="altitude_ft" value="11930" min="0" required></div>
+                <div><label>Altitude (FT, optional for trips)</label><input type="number" name="altitude_ft" value="0" min="0"></div>
                 <div><label>Price (&#8377;)</label><input type="number" name="price_inr" value="8499" min="100" required></div>
-                <div class="full"><label>Short Summary</label><input name="summary" required placeholder="Brief description shown on trek cards"></div>
+                <div><label>Upload Photo (Auto-picked if blank)</label><input type="file" name="photo" accept="image/*"></div>
+                <div><label>Or Image URL (Optional)</label><input name="image_url" placeholder="https://... or /static/..."></div>
+                <div class="full"><label>Short Summary</label><input name="summary" required placeholder="Brief description shown on cards"></div>
                 <div class="full"><label>Day-by-Day Itinerary</label><textarea name="itinerary" rows="3" placeholder="Day 1: ...&#10;Day 2: ..."></textarea></div>
-                <div class="full"><label>Inclusions</label><input name="inclusions" placeholder="Stay, meals, trek leader, safety gear"></div>
-                <div class="full"><button type="submit" class="btn-orange">Add Trek</button></div>
+                <div class="full"><label>Inclusions</label><input name="inclusions" placeholder="Stay, meals, guide/lead, safety gear"></div>
+                <div class="full"><button type="submit" class="btn-orange">Add Trek / Trip</button></div>
             </form>
         </div>
 
         <div class="card">
-            <h2>Manage &amp; Edit Existing Treks</h2>
+            <h2>Manage &amp; Edit Existing Treks &amp; Trips</h2>
             <table>
-                <thead><tr><th>ID</th><th>Trek</th><th>Region &amp; Level</th><th>Days / Alt</th><th>Price</th><th>Actions</th></tr></thead>
+                <thead><tr><th>ID</th><th>Photo &amp; Title</th><th>Type &amp; Region</th><th>Days / Alt</th><th>Price</th><th>Actions</th></tr></thead>
                 <tbody>
                 {% for t in treks %}
                     <tr>
                         <td>#{{ t.id }}</td>
-                        <td><strong>{{ t.title }}</strong><br><small style="color:#526675;">{{ t.summary }}</small></td>
-                        <td>{{ t.region }}<br><small>{{ t.difficulty }}</small></td>
+                        <td>
+                            {% if t.image_url %}
+                            <img src="{{ t.image_url }}" alt="{{ t.title }}" style="width:72px;height:48px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;">
+                            {% endif %}
+                            <strong>{{ t.title }}</strong><br><small style="color:#526675;">{{ t.summary }}</small>
+                        </td>
+                        <td><strong>{{ t.category_type or 'Trek' }}</strong> &bull; {{ t.region }}<br><small>{{ t.difficulty }}</small></td>
                         <td>{{ t.duration_days }}d &bull; {{ t.altitude_ft }} ft</td>
                         <td>&#8377;{{ t.price_inr }}</td>
                         <td>
-                            <form method="post" action="/admin/treks/{{ t.id }}/delete" onsubmit="return confirm('Delete trek and its batches/reviews?');">
+                            <form method="post" action="/admin/treks/{{ t.id }}/delete" onsubmit="return confirm('Delete item and its batches/reviews?');">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn-del">Delete</button>
                             </form>
                             <details style="margin-top:8px;">
-                                <summary>Edit Trek Details</summary>
-                                <form method="post" action="/admin/treks/{{ t.id }}/edit" class="form-grid" style="margin-top:10px;background:#f8faf9;padding:12px;border-radius:8px;">
+                                <summary>Edit Details &amp; Photo</summary>
+                                <form method="post" action="/admin/treks/{{ t.id }}/edit" enctype="multipart/form-data" class="form-grid" style="margin-top:10px;background:#f8faf9;padding:12px;border-radius:8px;">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <div><label>Title</label><input name="title" value="{{ t.title }}" required></div>
+                                    <div>
+                                        <label>Type</label>
+                                        <select name="category_type">
+                                            <option value="Trek" {% if (t.category_type or 'Trek') == 'Trek' %}selected{% endif %}>Trek</option>
+                                            <option value="Trip" {% if t.category_type == 'Trip' %}selected{% endif %}>Trip</option>
+                                        </select>
+                                    </div>
                                     <div><label>Region</label><input name="region" value="{{ t.region }}" required></div>
-                                    <div><label>Difficulty</label><input name="difficulty" value="{{ t.difficulty }}" required></div>
+                                    <div><label>Difficulty / Pace</label><input name="difficulty" value="{{ t.difficulty }}" required></div>
                                     <div><label>Days</label><input type="number" name="duration_days" value="{{ t.duration_days }}" required></div>
                                     <div><label>Altitude (FT)</label><input type="number" name="altitude_ft" value="{{ t.altitude_ft }}" required></div>
                                     <div><label>Price (&#8377;)</label><input type="number" name="price_inr" value="{{ t.price_inr }}" required></div>
+                                    <div><label>Upload New Photo</label><input type="file" name="photo" accept="image/*"></div>
+                                    <div><label>Or Image URL (Auto-picked if empty)</label><input name="image_url" value="{{ t.image_url or '' }}" placeholder="Leave blank for auto photo"></div>
                                     <div class="full"><label>Summary</label><input name="summary" value="{{ t.summary }}" required></div>
                                     <div class="full"><label>Itinerary</label><textarea name="itinerary" rows="2">{{ t.itinerary or '' }}</textarea></div>
                                     <div class="full"><label>Inclusions</label><input name="inclusions" value="{{ t.inclusions or '' }}"></div>
@@ -240,10 +265,10 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
             <form method="post" action="/admin/batches/add" class="form-grid">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div>
-                    <label>Trek</label>
+                    <label>Trek or Trip</label>
                     <select name="trek_id" required>
                         {% for t in treks %}
-                        <option value="{{ t.id }}">{{ t.title }}</option>
+                        <option value="{{ t.id }}">[{{ t.category_type or 'Trek' }}] {{ t.title }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -256,12 +281,12 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
         <div class="card">
             <h2>Scheduled Batches (Edit Seats / Date)</h2>
             <table>
-                <thead><tr><th>ID</th><th>Trek</th><th>Update Date &amp; Seats</th><th>Delete</th></tr></thead>
+                <thead><tr><th>ID</th><th>Trek / Trip</th><th>Update Date &amp; Seats</th><th>Delete</th></tr></thead>
                 <tbody>
                 {% for b in batches %}
                     <tr>
                         <td>#{{ b.id }}</td>
-                        <td><strong>{{ trek_names.get(b.trek_id, "Trek #" ~ b.trek_id) }}</strong></td>
+                        <td><strong>{{ trek_names.get(b.trek_id, "Item #" ~ b.trek_id) }}</strong></td>
                         <td>
                             <form method="post" action="/admin/batches/{{ b.id }}/edit" class="inline-form">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -285,14 +310,14 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 
     <section id="tab-bookings" class="cat-section">
         <div class="card">
-            <h2>All Trekker Bookings</h2>
+            <h2>All Bookings</h2>
             <table>
-                <thead><tr><th>ID</th><th>Trek &amp; Batch</th><th>Trekker</th><th>Phone</th><th>Order ID</th><th>Status Control</th><th>Delete</th></tr></thead>
+                <thead><tr><th>ID</th><th>Trek / Trip &amp; Batch</th><th>Guest</th><th>Phone</th><th>Order ID</th><th>Status Control</th><th>Delete</th></tr></thead>
                 <tbody>
                 {% for bk in bookings %}
                     <tr>
                         <td>#{{ bk.id }}</td>
-                        <td>{{ trek_names.get(bk.trek_id, "Trek #" ~ bk.trek_id) }}<br><small>Batch #{{ bk.batch_id }}</small></td>
+                        <td>{{ trek_names.get(bk.trek_id, "Item #" ~ bk.trek_id) }}<br><small>Batch #{{ bk.batch_id }}</small></td>
                         <td><strong>{{ bk.trekker_name }}</strong></td>
                         <td>{{ bk.trekker_phone }}</td>
                         <td><small>{{ bk.razorpay_order_id or '-' }}</small></td>
@@ -326,10 +351,10 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
             <form method="post" action="/admin/reviews/add" class="form-grid">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div>
-                    <label>Trek</label>
+                    <label>Trek or Trip</label>
                     <select name="trek_id" required>
                         {% for t in treks %}
-                        <option value="{{ t.id }}">{{ t.title }}</option>
+                        <option value="{{ t.id }}">[{{ t.category_type or 'Trek' }}] {{ t.title }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -344,20 +369,20 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                         <option value="1">1 / 5</option>
                     </select>
                 </div>
-                <div class="full"><label>Comment</label><input name="comment" required placeholder="Trekker feedback..."></div>
+                <div class="full"><label>Comment</label><input name="comment" required placeholder="Guest feedback..."></div>
                 <div class="full"><button type="submit" class="btn-orange">Publish Review</button></div>
             </form>
         </div>
 
         <div class="card">
-            <h2>Manage Trekker Reviews</h2>
+            <h2>Manage Reviews</h2>
             <table>
-                <thead><tr><th>Reviewer</th><th>Trek</th><th>Rating</th><th>Comment</th><th>Action</th></tr></thead>
+                <thead><tr><th>Reviewer</th><th>Trek / Trip</th><th>Rating</th><th>Comment</th><th>Action</th></tr></thead>
                 <tbody>
                 {% for r in reviews %}
                     <tr>
                         <td><strong>{{ r.reviewer_name }}</strong></td>
-                        <td>{{ trek_names.get(r.trek_id, "Trek #" ~ r.trek_id) }}</td>
+                        <td>{{ trek_names.get(r.trek_id, "Item #" ~ r.trek_id) }}</td>
                         <td>{{ r.rating }}/5</td>
                         <td>{{ r.comment }}</td>
                         <td>
@@ -375,9 +400,9 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 
     <section id="tab-ai-studio" class="cat-section">
         <div class="card">
-            <h2>Two-Block OpenAI Code Studio</h2>
+            <h2>Two-Block AI Code Studio</h2>
             <p style="color:#526675;font-size:13px;margin-bottom:14px;">
-                <strong>Block 1:</strong> Ask OpenAI what to change and generate code. &nbsp;|&nbsp;
+                <strong>Block 1:</strong> Ask AI what to change and generate code (OpenAI with automatic Gemini fallback). &nbsp;|&nbsp;
                 <strong>Block 2:</strong> Paste or edit code and apply it to the target file.
             </p>
             <div style="margin-bottom:12px;max-width:360px;">
@@ -390,7 +415,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                 <div style="background:#f8faf9;border:1px solid #e2e9ee;border-radius:10px;padding:14px;">
-                    <label for="ai-ask-input">Block 1 — Ask OpenAI for Code</label>
+                    <label for="ai-ask-input">Block 1 — Ask AI for Code</label>
                     <textarea id="ai-ask-input" rows="7" placeholder="Describe the change you want on the website..."></textarea>
                     <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
                         <button type="button" class="btn-orange" onclick="generateAiCode()">1. Generate Code</button>
@@ -470,7 +495,7 @@ async function generateAiCode() {
             return;
         }
         document.getElementById("ai-code-paste").value = data.code || "";
-        statusEl.textContent = "Code ready in Block 2.";
+        statusEl.textContent = "Code ready in Block 2" + (data.provider ? " (" + data.provider + ")." : ".");
     } catch (e) {
         statusEl.textContent = "Failed: " + e.message;
     }
@@ -500,13 +525,11 @@ async function applyPastedCode() {
             statusEl.textContent = "Error: " + (data.error || res.status);
             return;
         }
-        statusEl.textContent = data.message || "Applied!";
+        statusEl.textContent = data.message || "Applied.";
     } catch (e) {
         statusEl.textContent = "Failed: " + e.message;
     }
 }
 </script>
-{% endif %}
-
 </body>
 </html>

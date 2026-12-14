@@ -1,5 +1,6 @@
 from datetime import datetime
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import inspect, text
 
 db = SQLAlchemy()
 
@@ -7,11 +8,13 @@ db = SQLAlchemy()
 class Trek(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(140), nullable=False)
+    category_type = db.Column(db.String(32), nullable=False, default="Trek")
     region = db.Column(db.String(80), nullable=False)
     difficulty = db.Column(db.String(40), nullable=False)
     duration_days = db.Column(db.Integer, nullable=False)
-    altitude_ft = db.Column(db.Integer, nullable=False)
+    altitude_ft = db.Column(db.Integer, nullable=False, default=0)
     price_inr = db.Column(db.Integer, nullable=False)
+    image_url = db.Column(db.String(300), nullable=True)
     summary = db.Column(db.Text, nullable=False)
     itinerary = db.Column(db.Text, nullable=False)
     inclusions = db.Column(db.Text, nullable=True)
@@ -45,3 +48,16 @@ class Review(db.Model):
     rating = db.Column(db.Integer, nullable=False, default=5)
     comment = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+def ensure_trek_columns():
+    engine = db.engine
+    inspector = inspect(engine)
+    if "trek" not in inspector.get_table_names():
+        return
+    existing_cols = {col["name"] for col in inspector.get_columns("trek")}
+    with engine.begin() as conn:
+        if "category_type" not in existing_cols:
+            conn.execute(text("ALTER TABLE trek ADD COLUMN category_type VARCHAR(32) NOT NULL DEFAULT 'Trek'"))
+        if "image_url" not in existing_cols:
+            conn.execute(text("ALTER TABLE trek ADD COLUMN image_url VARCHAR(300)"))
