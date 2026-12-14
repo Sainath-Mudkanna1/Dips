@@ -1,10 +1,11 @@
 ﻿import os
+import secrets
 from dotenv import load_dotenv
 from flask import Flask, jsonify
 
 load_dotenv()
 
-from models import db, Trek, Batch, Review
+from models import db, Trek, Batch, Review, ensure_trek_columns
 from routes import main_bp
 from admin_routes import admin_bp
 from reviews_api import reviews_bp
@@ -19,10 +20,14 @@ def _resolve_database_uri() -> str:
 
 
 app = Flask(__name__)
-app.config["BRAND_NAME"] = os.getenv("APP_NAME", "Himyagiri Venture")
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-secret")
+app.config["BRAND_NAME"] = (os.getenv("APP_NAME") or "Himyagiri Venture").strip()
+app.config["SECRET_KEY"] = (os.getenv("SECRET_KEY") or "").strip() or secrets.token_hex(32)
 app.config["SQLALCHEMY_DATABASE_URI"] = _resolve_database_uri()
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+if os.getenv("RENDER") or os.getenv("SESSION_COOKIE_SECURE", "").lower() in ("1", "true", "yes"):
+    app.config["SESSION_COOKIE_SECURE"] = True
 
 db.init_app(app)
 app.register_blueprint(main_bp)
@@ -40,6 +45,7 @@ def seed_sample_treks():
     if Trek.query.count() == 0:
         t1 = Trek(
             title="Hampta Pass Expedition",
+            category_type="Trek",
             region="Himachal Pradesh",
             difficulty="Moderate",
             duration_days=5,
@@ -51,6 +57,7 @@ def seed_sample_treks():
         )
         t2 = Trek(
             title="Kedarkantha Summit Trek",
+            category_type="Trek",
             region="Uttarakhand",
             difficulty="Easy-Moderate",
             duration_days=6,
@@ -62,6 +69,7 @@ def seed_sample_treks():
         )
         t3 = Trek(
             title="Harishchandragad Trail",
+            category_type="Trek",
             region="Maharashtra (Sahyadri)",
             difficulty="Moderate",
             duration_days=2,
@@ -103,8 +111,18 @@ def seed_sample_treks():
 
 with app.app_context():
     db.create_all()
-    ensure_otp_table()
-    seed_sample_treks()
+    try:
+        ensure_trek_columns()
+    except Exception as exc:
+        app.logger.warning("ensure_trek_columns skipped: %s", exc)
+    try:
+        ensure_otp_table()
+    except Exception as exc:
+        app.logger.warning("ensure_otp_table skipped: %s", exc)
+    try:
+        seed_sample_treks()
+    except Exception as exc:
+        app.logger.warning("seed_sample_treks skipped: %s", exc)
 
 
 if __name__ == "__main__":
