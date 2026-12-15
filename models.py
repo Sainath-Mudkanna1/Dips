@@ -15,11 +15,27 @@ class Trek(db.Model):
     altitude_ft = db.Column(db.Integer, nullable=False, default=0)
     price_inr = db.Column(db.Integer, nullable=False)
     image_url = db.Column(db.String(300), nullable=True)
+    gallery_images = db.Column(db.Text, nullable=True)
     summary = db.Column(db.Text, nullable=False)
     itinerary = db.Column(db.Text, nullable=False)
     inclusions = db.Column(db.Text, nullable=True)
     batches = db.relationship("Batch", backref="trek", cascade="all, delete-orphan")
     reviews = db.relationship("Review", backref="trek", cascade="all, delete-orphan")
+
+    def gallery_list(self, fallback_url: str | None = None) -> list[str]:
+        urls: list[str] = []
+        raw_sources: list[str] = []
+        if self.image_url:
+            raw_sources.append(self.image_url)
+        if self.gallery_images:
+            raw_sources.extend(self.gallery_images.splitlines())
+        for item in raw_sources:
+            cleaned = (item or "").strip()
+            if cleaned and cleaned not in urls:
+                urls.append(cleaned)
+        if not urls and fallback_url:
+            urls.append(fallback_url)
+        return urls
 
 
 class Batch(db.Model):
@@ -61,3 +77,5 @@ def ensure_trek_columns():
             conn.execute(text("ALTER TABLE trek ADD COLUMN category_type VARCHAR(32) NOT NULL DEFAULT 'Trek'"))
         if "image_url" not in existing_cols:
             conn.execute(text("ALTER TABLE trek ADD COLUMN image_url VARCHAR(300)"))
+        if "gallery_images" not in existing_cols:
+            conn.execute(text("ALTER TABLE trek ADD COLUMN gallery_images TEXT"))

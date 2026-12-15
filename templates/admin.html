@@ -70,6 +70,15 @@ table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13p
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eef2f5; vertical-align: top; }
 th { color: #526675; font-size: 11px; text-transform: uppercase; }
 details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size: 12px; }
+.ai-block-card {
+    background: #f8faf9; border: 1px solid #d6e0e6; border-radius: 10px;
+    padding: 14px; margin-top: 14px;
+}
+.ai-block-top {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+}
+.ai-block-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 900px) { .stats-grid, .form-grid { grid-template-columns: 1fr; } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -134,7 +143,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
         <button type="button" class="tab-btn" onclick="showTab('batches', this)">3. Batches ({{ batches|length }})</button>
         <button type="button" class="tab-btn" onclick="showTab('bookings', this)">4. Bookings ({{ bookings|length }})</button>
         <button type="button" class="tab-btn" onclick="showTab('reviews', this)">5. Reviews ({{ reviews|length }})</button>
-        <button type="button" class="tab-btn" onclick="showTab('ai-studio', this)">6. Two-Block AI Studio</button>
+        <button type="button" class="tab-btn" onclick="showTab('ai-studio', this)">6. Multi-Block AI Studio</button>
         <button type="button" class="tab-btn" onclick="showTab('file-editor', this)">7. Direct File Editor</button>
     </div>
 
@@ -195,8 +204,10 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                 <div><label>Duration (Days)</label><input type="number" name="duration_days" value="5" min="1" required></div>
                 <div><label>Altitude (FT, optional for trips)</label><input type="number" name="altitude_ft" value="0" min="0"></div>
                 <div><label>Price (&#8377;)</label><input type="number" name="price_inr" value="8499" min="100" required></div>
-                <div><label>Upload Photo (Auto-picked if blank)</label><input type="file" name="photo" accept="image/*"></div>
-                <div><label>Or Image URL (Optional)</label><input name="image_url" placeholder="https://... or /static/..."></div>
+                <div><label>Primary Photo (Auto-picked if blank)</label><input type="file" name="photo" accept="image/*"></div>
+                <div><label>Or Primary Image URL (Optional)</label><input name="image_url" placeholder="https://... or /static/..."></div>
+                <div><label>Slider Gallery Photos (Select Multiple)</label><input type="file" name="photos" accept="image/*" multiple></div>
+                <div class="full"><label>Extra Slider Image URLs (One per line, optional)</label><textarea name="gallery_urls" rows="2" placeholder="https://...&#10;/static/images/..."></textarea></div>
                 <div class="full"><label>Short Summary</label><input name="summary" required placeholder="Brief description shown on cards"></div>
                 <div class="full"><label>Day-by-Day Itinerary</label><textarea name="itinerary" rows="3" placeholder="Day 1: ...&#10;Day 2: ..."></textarea></div>
                 <div class="full"><label>Inclusions</label><input name="inclusions" placeholder="Stay, meals, guide/lead, safety gear"></div>
@@ -227,7 +238,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                                 <button type="submit" class="btn-del">Delete</button>
                             </form>
                             <details style="margin-top:8px;">
-                                <summary>Edit Details &amp; Photo</summary>
+                                <summary>Edit Details &amp; Photos</summary>
                                 <form method="post" action="/admin/treks/{{ t.id }}/edit" enctype="multipart/form-data" class="form-grid" style="margin-top:10px;background:#f8faf9;padding:12px;border-radius:8px;">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <div><label>Title</label><input name="title" value="{{ t.title }}" required></div>
@@ -243,8 +254,10 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                                     <div><label>Days</label><input type="number" name="duration_days" value="{{ t.duration_days }}" required></div>
                                     <div><label>Altitude (FT)</label><input type="number" name="altitude_ft" value="{{ t.altitude_ft }}" required></div>
                                     <div><label>Price (&#8377;)</label><input type="number" name="price_inr" value="{{ t.price_inr }}" required></div>
-                                    <div><label>Upload New Photo</label><input type="file" name="photo" accept="image/*"></div>
-                                    <div><label>Or Image URL (Auto-picked if empty)</label><input name="image_url" value="{{ t.image_url or '' }}" placeholder="Leave blank for auto photo"></div>
+                                    <div><label>Upload New Primary Photo</label><input type="file" name="photo" accept="image/*"></div>
+                                    <div><label>Or Primary Image URL</label><input name="image_url" value="{{ t.image_url or '' }}" placeholder="Leave blank for auto photo"></div>
+                                    <div><label>Add Slider Photos (Multiple)</label><input type="file" name="photos" accept="image/*" multiple></div>
+                                    <div class="full"><label>Slider Gallery URLs (One per line)</label><textarea name="gallery_urls" rows="2">{{ t.gallery_images or '' }}</textarea></div>
                                     <div class="full"><label>Summary</label><input name="summary" value="{{ t.summary }}" required></div>
                                     <div class="full"><label>Itinerary</label><textarea name="itinerary" rows="2">{{ t.itinerary or '' }}</textarea></div>
                                     <div class="full"><label>Inclusions</label><input name="inclusions" value="{{ t.inclusions or '' }}"></div>
@@ -400,42 +413,29 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 
     <section id="tab-ai-studio" class="cat-section">
         <div class="card">
-            <h2>Two-Block AI Code Studio</h2>
+            <h2>Multi-Block AI Code Studio</h2>
             <p style="color:#526675;font-size:13px;margin-bottom:14px;">
-                <strong>Block 1:</strong> Ask AI what to change and generate code (OpenAI with automatic Gemini fallback). &nbsp;|&nbsp;
-                <strong>Block 2:</strong> Paste or edit code and apply it to the target file.
+                Describe what you want to change. The AI picks which file(s) need changes and splits edits into blocks.
+                You have full control over outer main-page (<code>templates/index.html</code>) and project file code—nothing is saved until you click Apply.
             </p>
-            <div style="margin-bottom:12px;max-width:360px;">
-                <label for="ai-target-file">Target File</label>
-                <select id="ai-target-file">
+            <div style="margin-bottom:12px;">
+                <label for="ai-ask-input">What do you want to change?</label>
+                <textarea id="ai-ask-input" rows="4" placeholder="Example: Update the outer main page layout, hero section, or add features across templates/index.html and CSS..."></textarea>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                <select id="ai-target-file" style="max-width:320px;">
+                    <option value="">Auto-detect file(s) (Recommended)</option>
                     {% for ef in editable_files %}
-                    <option value="{{ ef }}" {% if ef == selected_file %}selected{% endif %}>{{ ef }}</option>
+                    <option value="{{ ef }}" {% if ef == "templates/index.html" %}selected{% endif %}>Hint: {{ ef }}</option>
                     {% endfor %}
                 </select>
+                <button type="button" class="btn-orange" onclick="generateAiCode()">Generate Change Blocks</button>
+                <button type="button" class="btn-dark" onclick="addCustomAiBlock()">+ Add Custom Block</button>
+                <button type="button" id="btn-apply-all-blocks" class="btn-orange" style="background:#15803d;display:none;" onclick="applyAllAiBlocks()">One-Click Apply All Blocks</button>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-                <div style="background:#f8faf9;border:1px solid #e2e9ee;border-radius:10px;padding:14px;">
-                    <label for="ai-ask-input">Block 1 — Ask AI for Code</label>
-                    <textarea id="ai-ask-input" rows="7" placeholder="Describe the change you want on the website..."></textarea>
-                    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
-                        <button type="button" class="btn-orange" onclick="generateAiCode()">1. Generate Code</button>
-                        <span id="ai-gen-status" style="font-size:12px;color:#526675;"></span>
-                    </div>
-                </div>
-                <div style="background:#f8faf9;border:1px solid #e2e9ee;border-radius:10px;padding:14px;">
-                    <label for="ai-code-paste">Block 2 — Paste Code &amp; Apply</label>
-                    <textarea id="ai-code-paste" class="code-area" rows="7" placeholder="Paste generated code here..."></textarea>
-                    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                        <select id="ai-apply-mode" style="width:auto;">
-                            <option value="append_before_body" selected>Insert before &lt;/body&gt;</option>
-                            <option value="append_end">Append to end of file</option>
-                            <option value="replace_file">Replace entire file</option>
-                        </select>
-                        <button type="button" class="btn-dark" onclick="applyPastedCode()">2. Apply Code</button>
-                        <span id="ai-apply-status" style="font-size:12px;color:#0f2537;font-weight:bold;"></span>
-                    </div>
-                </div>
-            </div>
+            <p id="ai-gen-status" style="font-size:13px;color:#0f2537;font-weight:bold;margin-top:6px;"></p>
+            <p id="ai-apply-status" style="font-size:13px;color:#15803d;font-weight:bold;margin-top:6px;"></p>
+            <div id="ai-blocks-container"></div>
         </div>
     </section>
 
@@ -463,7 +463,19 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 </div>
 {% endif %}
 
+<script id="editable-files-data" type="application/json">{{ (editable_files or []) | tojson }}</script>
 <script>
+const EDITABLE_FILES = (() => {
+    const el = document.getElementById("editable-files-data");
+    if (!el) return [];
+    try {
+        const parsed = JSON.parse(el.textContent || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+        return [];
+    }
+})();
+
 function getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
 }
@@ -475,12 +487,87 @@ function showTab(name, btn) {
     btn.classList.add("active");
 }
 
+function escapeHtmlAttr(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function renderAiBlockCard(block) {
+    const container = document.getElementById("ai-blocks-container");
+    const applyAllBtn = document.getElementById("btn-apply-all-blocks");
+    const card = document.createElement("div");
+    card.className = "ai-block-card";
+
+    const optionsHtml = EDITABLE_FILES.map(f =>
+        `<option value="${escapeHtmlAttr(f)}" ${f === block.target_file ? "selected" : ""}>${escapeHtmlAttr(f)}</option>`
+    ).join("");
+
+    card.innerHTML = `
+        <div class="ai-block-top">
+            <div>
+                <strong>Target File:</strong> <span>${escapeHtmlAttr(block.target_file || "templates/index.html")}</span>
+                <small style="color:#526675;margin-left:8px;">${escapeHtmlAttr(block.reason || "")}</small>
+            </div>
+            <div class="ai-block-controls">
+                <select class="ai-blk-file" style="width:auto;">${optionsHtml}</select>
+                <select class="ai-blk-mode" style="width:auto;">
+                    <option value="replace_file" ${block.mode === "replace_file" ? "selected" : ""}>Replace entire file / outer page</option>
+                    <option value="append_before_body" ${block.mode === "append_before_body" ? "selected" : ""}>Insert before &lt;/body&gt;</option>
+                    <option value="append_end" ${block.mode === "append_end" ? "selected" : ""}>Append to end of file</option>
+                </select>
+                <button type="button" class="btn-dark ai-blk-apply-btn">Apply This Block</button>
+            </div>
+        </div>
+        <textarea class="code-area ai-blk-code" rows="12" placeholder="Edit or paste code freely..."></textarea>
+    `;
+
+    card.querySelector(".ai-blk-code").value = block.code || "";
+    card.querySelector(".ai-blk-apply-btn").addEventListener("click", () => {
+        applyAiBlocks([collectAiBlock(card)]);
+    });
+
+    container.appendChild(card);
+    if (applyAllBtn) applyAllBtn.style.display = "inline-block";
+}
+
+function collectAiBlock(card) {
+    return {
+        target_file: card.querySelector(".ai-blk-file").value,
+        mode: card.querySelector(".ai-blk-mode").value,
+        code: card.querySelector(".ai-blk-code").value
+    };
+}
+
+function addCustomAiBlock() {
+    renderAiBlockCard({
+        target_file: "templates/index.html",
+        reason: "Custom admin edit block",
+        mode: "replace_file",
+        code: ""
+    });
+}
+
 async function generateAiCode() {
     const instruction = document.getElementById("ai-ask-input").value.trim();
     const target_file = document.getElementById("ai-target-file").value;
     const statusEl = document.getElementById("ai-gen-status");
-    if (!instruction) return;
-    statusEl.textContent = "Generating code...";
+    const applyStatusEl = document.getElementById("ai-apply-status");
+    const container = document.getElementById("ai-blocks-container");
+    const applyAllBtn = document.getElementById("btn-apply-all-blocks");
+
+    if (!instruction) {
+        statusEl.textContent = "Enter what you want to change first.";
+        return;
+    }
+
+    applyStatusEl.textContent = "";
+    statusEl.textContent = "Analyzing files and generating change blocks...";
+    container.innerHTML = "";
+    if (applyAllBtn) applyAllBtn.style.display = "none";
+
     try {
         const res = await fetch("/admin/ai/code", {
             method: "POST",
@@ -495,23 +582,27 @@ async function generateAiCode() {
             statusEl.textContent = "Error: " + (data.error || res.status);
             return;
         }
-        document.getElementById("ai-code-paste").value = data.code || "";
-        statusEl.textContent = "Code ready in Block 2" + (data.provider ? " (" + data.provider + ")." : ".");
+        const blocks = Array.isArray(data.blocks) && data.blocks.length
+            ? data.blocks
+            : [{ target_file: data.target_file || "templates/index.html", reason: "Generated block", mode: "replace_file", code: data.code || "" }];
+
+        blocks.forEach(renderAiBlockCard);
+        statusEl.textContent = (data.summary ? data.summary + " " : "") +
+            `(${blocks.length} block(s) via ${data.provider || "AI"} — review/edit below, then click Apply.)`;
     } catch (e) {
         statusEl.textContent = "Failed: " + e.message;
     }
 }
 
-async function applyPastedCode() {
-    const code = document.getElementById("ai-code-paste").value;
-    const target_file = document.getElementById("ai-target-file").value;
-    const mode = document.getElementById("ai-apply-mode").value;
-    const statusEl = document.getElementById("ai-apply-status");
-    if (!code.trim()) {
-        statusEl.textContent = "Paste code first.";
+async function applyAiBlocks(blocks) {
+    const applyStatusEl = document.getElementById("ai-apply-status");
+    const validBlocks = (blocks || []).filter(b => b && b.code && b.code.trim());
+    if (!validBlocks.length) {
+        applyStatusEl.textContent = "Add or paste code in at least one block before applying.";
         return;
     }
-    statusEl.textContent = "Applying...";
+
+    applyStatusEl.textContent = "Applying selected block(s) and syncing to GitHub...";
     try {
         const res = await fetch("/admin/ai/apply", {
             method: "POST",
@@ -519,17 +610,22 @@ async function applyPastedCode() {
                 "Content-Type": "application/json",
                 "X-CSRF-Token": getCsrfToken()
             },
-            body: JSON.stringify({ code, target_file, mode })
+            body: JSON.stringify({ blocks: validBlocks })
         });
         const data = await res.json();
         if (!res.ok) {
-            statusEl.textContent = "Error: " + (data.error || res.status);
+            applyStatusEl.textContent = "Error: " + (data.error || res.status);
             return;
         }
-        statusEl.textContent = data.message || "Applied.";
+        applyStatusEl.textContent = data.message || "Applied.";
     } catch (e) {
-        statusEl.textContent = "Failed: " + e.message;
+        applyStatusEl.textContent = "Failed: " + e.message;
     }
+}
+
+async function applyAllAiBlocks() {
+    const cards = Array.from(document.querySelectorAll("#ai-blocks-container .ai-block-card"));
+    await applyAiBlocks(cards.map(collectAiBlock));
 }
 </script>
 </body>

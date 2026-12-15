@@ -134,6 +134,26 @@ def _list_project_files():
     return files
 
 
+def _build_project_context(max_files: int = 8, chars_per_file: int = 2500) -> str:
+    root = _project_root()
+    snippets = []
+    priority_names = ["templates/index.html", "static/css/style.css", "static/js/main.js"]
+    ordered = []
+    for p in priority_names:
+        if (root / p).is_file():
+            ordered.append(p)
+    for rel in _list_project_files():
+        if rel not in ordered:
+            ordered.append(rel)
+
+    for rel in ordered[:max_files]:
+        fpath = _safe_target_file(rel)
+        if fpath.exists():
+            text = fpath.read_text(encoding="utf-8", errors="replace")[:chars_per_file]
+            snippets.append(f"--- FILE: {rel} ---\n{text}")
+    return "\n\n".join(snippets)
+
+
 def _auto_pick_photo(title: str, region: str, category_type: str) -> str:
     kind = (category_type or "Trek").strip().lower()
     text = f"{title} {region}".lower()
@@ -218,11 +238,69 @@ def _resolve_photo(file_storage, manual_url: str, title: str, region: str, categ
     return _auto_pick_photo(title, region, category_type)
 
 
+def _collect_trek_gallery(files_list, manual_urls_text: str, primary_photo: str) -> str:
+    urls: list[str] = []
+    for u in ([primary_photo] + (manual_urls_text or "").splitlines()):
+        cleaned = (u or "").strip()
+        if cleaned and cleaned not in urls:
+            urls.append(cleaned)
+
+    for fs in (files_list or []):
+        if fs and fs.filename:
+            resolved = _resolve_photo(fs, "", "", "", "")
+            if resolved and resolved not in urls:
+                urls.append(resolved)
+
+    return "\n".join(urls)
+
+
 def _strip_code_fences(text: str) -> str:
     cleaned = (text or "").strip()
     cleaned = re.sub(r"^```[a-zA-Z0-9_-]*\s*\r?\n", "", cleaned)
     cleaned = re.sub(r"\r?\n```\s*$", "", cleaned)
     return cleaned.strip()
+
+
+def _parse_ai_blocks(raw_text: str, fallback_file: str) -> tuple[str, list[dict]]:
+    cleaned = _strip_code_fences(raw_text)
+    summary = "Review the proposed blocks below, edit freely, and click Apply when ready."
+    json_match = re.search(r"\{[\s\S]*\}", cleaned)
+    if json_match:
+        try:
+            data = json.loads(json_match.group(0))
+            if isinstance(data.get("summary"), str) and data["summary"].strip():
+                summary = data["summary"].strip()
+            blocks = data.get("blocks")
+            if isinstance(blocks, list) and blocks:
+                normalized = []
+                for idx, b in enumerate(blocks, start=1):
+                    if not isinstance(b, dict):
+                        continue
+                    tfile = str(b.get("target_file") or fallback_file or "templates/index.html").strip()
+                    mode = str(b.get("mode") or "replace_file").strip()
+                    if mode not in {"replace_file", "append_before_body", "append_end"}:
+                        mode = "replace_file"
+                    code_val = str(b.get("code") or "")
+                    if code_val.strip():
+                        normalized.append({
+                            "id": idx,
+                            "target_file": tfile,
+                            "reason": str(b.get("reason") or "AI suggested change").strip(),
+                            "mode": mode,
+                            "code": code_val,
+                        })
+                if normalized:
+                    return summary, normalized
+        except Exception:
+            pass
+
+    return summary, [{
+        "id": 1,
+        "target_file": fallback_file or "templates/index.html",
+        "reason": "Generated update block",
+        "mode": "replace_file",
+        "code": cleaned,
+    }]
 
 
 def _generate_with_gemini(prompt: str) -> str:
@@ -402,6 +480,11 @@ def add_trek():
         region,
         category_type,
     )
+    gallery_str = _collect_trek_gallery(
+        request.files.getlist("photos"),
+        request.form.get("gallery_urls", ""),
+        photo_url,
+    )
     t = Trek(
         title=title,
         category_type=category_type,
@@ -411,6 +494,7 @@ def add_trek():
         altitude_ft=int(request.form.get("altitude_ft", 0)),
         price_inr=int(request.form.get("price_inr", 0)),
         image_url=photo_url,
+        gallery_images=gallery_str,
         summary=request.form.get("summary", "").strip(),
         itinerary=request.form.get("itinerary", "").strip(),
         inclusions=request.form.get("inclusions", "").strip(),
@@ -447,6 +531,12 @@ def edit_trek(trek_id):
         t.image_url = manual_url
     elif not getattr(t, "image_url", None):
         t.image_url = _auto_pick_photo(title, region, category_type)
+
+    t.gallery_images = _collect_trek_gallery(
+        request.files.getlist("photos"),
+        request.form.get("gallery_urls", ""),
+        t.image_url or "",
+    )
 
     db.session.commit()
     return redirect(url_for("admin_bp.admin_dashboard"))
@@ -541,7 +631,7 @@ def delete_review(review_id):
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
-# --- TWO-BLOCK CODE STUDIO (OPENAI WITH AUTOMATIC GEMINI FALLBACK) ---
+# --- MULTI-BLOCK AI STUDIO (OPENAI WITH AUTOMATIC GEMINI FALLBACK) ---
 @admin_bp.route("/admin/ai/code", methods=["POST"])
 def admin_ai_generate_code():
     auth_err = _verify_admin_json_request()
@@ -550,40 +640,55 @@ def admin_ai_generate_code():
 
     payload = request.get_json(silent=True) or {}
     instruction = str(payload.get("instruction", "")).strip()
-    target_file = str(payload.get("target_file", "templates/index.html")).strip()
+    hint_file = str(payload.get("target_file", "")).strip()
     if not instruction:
         return jsonify({"error": "Please enter what you want the AI to change."}), 400
 
-    try:
-        file_path = _safe_target_file(target_file)
-        excerpt = file_path.read_text(encoding="utf-8", errors="replace")[:5000] if file_path.exists() else ""
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
-
+    project_context = _build_project_context()
     prompt = (
-        f"Target file: {target_file}\n"
-        f"Current file snippet:\n{excerpt}\n\n"
+        "You are assisting the site admin with full control over the outer main page "
+        "(templates/index.html) and related project files.\n"
+        "Decide WHICH file(s) require changes and split the work into one or more clear blocks.\n"
+        "For full outer main-page changes, use target_file='templates/index.html' and mode='replace_file' "
+        "with complete valid HTML.\n"
+        f"Optional file hint from admin: {hint_file or 'Auto-detect best file(s)'}\n\n"
+        f"Project files context:\n{project_context}\n\n"
         f"Requested change: {instruction}\n\n"
-        "Return ONLY raw code without ``` markdown fences so it can be pasted directly and applied."
+        "Return ONLY valid JSON with this exact schema (no markdown fences):\n"
+        '{"summary":"brief explanation of which files need changes and why",'
+        '"blocks":[{"target_file":"templates/index.html","reason":"why this file/section needs change","mode":"replace_file","code":"..."}]}'
     )
 
     openai_key = (os.getenv("OPENAI_API_KEY") or "").strip()
+    provider = "gemini"
+    raw_out = ""
+
     if openai_key:
         try:
             client = OpenAI(api_key=openai_key)
             model_name = (os.getenv("OPENAI_MODEL") or "gpt-4o-mini").strip()
             response = client.responses.create(model=model_name, input=prompt)
-            code_out = _strip_code_fences(getattr(response, "output_text", "") or "")
-            return jsonify({"code": code_out, "target_file": target_file, "provider": "openai"})
+            raw_out = getattr(response, "output_text", "") or ""
+            provider = "openai"
         except Exception as oai_exc:
             current_app.logger.warning("OpenAI code generation failed; falling back to Gemini: %s", oai_exc)
 
-    try:
-        code_out = _generate_with_gemini(prompt)
-        return jsonify({"code": code_out, "target_file": target_file, "provider": "gemini"})
-    except Exception as gem_exc:
-        current_app.logger.exception("Gemini fallback code generation failed")
-        return jsonify({"error": f"AI generation failed: {gem_exc}"}), 500
+    if not raw_out.strip():
+        try:
+            raw_out = _generate_with_gemini(prompt)
+            provider = "gemini"
+        except Exception as gem_exc:
+            current_app.logger.exception("Gemini fallback code generation failed")
+            return jsonify({"error": f"AI generation failed: {gem_exc}"}), 500
+
+    summary, blocks = _parse_ai_blocks(raw_out, hint_file or "templates/index.html")
+    return jsonify({
+        "summary": summary,
+        "blocks": blocks,
+        "provider": provider,
+        "target_file": blocks[0]["target_file"],
+        "code": blocks[0]["code"],
+    })
 
 
 @admin_bp.route("/admin/ai/apply", methods=["POST"])
@@ -593,34 +698,51 @@ def admin_ai_apply_code():
         return auth_err
 
     payload = request.get_json(silent=True) or {}
-    code_to_apply = str(payload.get("code", ""))
-    target_file = str(payload.get("target_file", "templates/index.html")).strip()
-    mode = str(payload.get("mode", "append_before_body")).strip()
+    blocks_payload = payload.get("blocks")
 
-    if not code_to_apply.strip():
-        return jsonify({"error": "Paste code into Block 2 before applying."}), 400
+    if not isinstance(blocks_payload, list) or not blocks_payload:
+        code_to_apply = str(payload.get("code", ""))
+        target_file = str(payload.get("target_file", "templates/index.html")).strip()
+        mode = str(payload.get("mode", "append_before_body")).strip()
+        if not code_to_apply.strip():
+            return jsonify({"error": "No code block provided to apply."}), 400
+        blocks_payload = [{"target_file": target_file, "mode": mode, "code": code_to_apply}]
 
+    applied_messages = []
     try:
-        file_path = _safe_target_file(target_file)
-        file_path.parent.mkdir(parents=True, exist_ok=True)
-        existing = file_path.read_text(encoding="utf-8", errors="replace") if file_path.exists() else ""
+        for blk in blocks_payload:
+            if not isinstance(blk, dict):
+                continue
+            code_to_apply = str(blk.get("code", ""))
+            target_file = str(blk.get("target_file", "templates/index.html")).strip()
+            mode = str(blk.get("mode", "replace_file")).strip()
+            if not code_to_apply.strip():
+                continue
 
-        if mode == "replace_file":
-            updated = code_to_apply
-        elif mode == "append_before_body" and re.search(r"</body>", existing, flags=re.IGNORECASE):
-            updated = re.sub(r"(</body>)", code_to_apply + "\n\\1", existing, count=1, flags=re.IGNORECASE)
-        else:
-            updated = existing + ("\n" if existing and not existing.endswith("\n") else "") + code_to_apply + "\n"
+            file_path = _safe_target_file(target_file)
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+            existing = file_path.read_text(encoding="utf-8", errors="replace") if file_path.exists() else ""
 
-        file_path.write_text(updated, encoding="utf-8")
-        clean_rel = file_path.relative_to(_project_root()).as_posix()
-        gh_ok, gh_msg = _commit_file_to_github(clean_rel, updated, f"Admin AI Studio update: {clean_rel}")
-        if not gh_ok:
-            current_app.logger.warning(gh_msg)
+            if mode == "replace_file":
+                updated = code_to_apply
+            elif mode == "append_before_body" and re.search(r"</body>", existing, flags=re.IGNORECASE):
+                updated = re.sub(r"(</body>)", code_to_apply + "\n\\1", existing, count=1, flags=re.IGNORECASE)
+            else:
+                updated = existing + ("\n" if existing and not existing.endswith("\n") else "") + code_to_apply + "\n"
+
+            file_path.write_text(updated, encoding="utf-8")
+            clean_rel = file_path.relative_to(_project_root()).as_posix()
+            gh_ok, gh_msg = _commit_file_to_github(clean_rel, updated, f"Admin AI multi-block apply: {clean_rel}")
+            if not gh_ok:
+                current_app.logger.warning(gh_msg)
+            applied_messages.append(f"{clean_rel} ({mode}) -> {gh_msg}")
+
+        if not applied_messages:
+            return jsonify({"error": "Nothing to apply."}), 400
 
         return jsonify({
             "status": "applied",
-            "message": f"Applied code to {clean_rel} ({mode}). {gh_msg}"
+            "message": " | ".join(applied_messages),
         })
     except Exception as exc:
         current_app.logger.exception("Applying code failed")
