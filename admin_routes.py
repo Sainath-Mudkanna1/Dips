@@ -134,7 +134,7 @@ def _list_project_files():
     return files
 
 
-def _build_project_context(max_files: int = 8, chars_per_file: int = 2500) -> str:
+def _build_project_context(max_files: int = 6, chars_per_file: int = 8000) -> str:
     root = _project_root()
     snippets = []
     priority_names = ["templates/index.html", "static/css/style.css", "static/js/main.js"]
@@ -149,7 +149,16 @@ def _build_project_context(max_files: int = 8, chars_per_file: int = 2500) -> st
     for rel in ordered[:max_files]:
         fpath = _safe_target_file(rel)
         if fpath.exists():
-            text = fpath.read_text(encoding="utf-8", errors="replace")[:chars_per_file]
+            full_text = fpath.read_text(encoding="utf-8", errors="replace")
+            if len(full_text) <= chars_per_file:
+                text = full_text
+            else:
+                half = chars_per_file // 2
+                text = (
+                    full_text[:half]
+                    + "\n\n... [MIDDLE TRUNCATED] ...\n\n"
+                    + full_text[-half:]
+                )
             snippets.append(f"--- FILE: {rel} ---\n{text}")
     return "\n\n".join(snippets)
 
@@ -263,7 +272,7 @@ def _strip_code_fences(text: str) -> str:
 
 def _parse_ai_blocks(raw_text: str, fallback_file: str) -> tuple[str, list[dict]]:
     cleaned = _strip_code_fences(raw_text)
-    summary = "Review the proposed blocks below, edit freely, and click Apply when ready."
+    summary = "Review the AI message and code block(s) below, edit freely, and click Apply when ready."
     json_match = re.search(r"\{[\s\S]*\}", cleaned)
     if json_match:
         try:
@@ -648,14 +657,14 @@ def admin_ai_generate_code():
     prompt = (
         "You are assisting the site admin with full control over the outer main page "
         "(templates/index.html) and related project files.\n"
-        "Decide WHICH file(s) require changes and split the work into one or more clear blocks.\n"
+        "Decide WHICH file(s) require changes and split the work into one or more clear code blocks.\n"
         "For full outer main-page changes, use target_file='templates/index.html' and mode='replace_file' "
         "with complete valid HTML.\n"
         f"Optional file hint from admin: {hint_file or 'Auto-detect best file(s)'}\n\n"
         f"Project files context:\n{project_context}\n\n"
         f"Requested change: {instruction}\n\n"
         "Return ONLY valid JSON with this exact schema (no markdown fences):\n"
-        '{"summary":"brief explanation of which files need changes and why",'
+        '{"summary":"clear normal explanation of what changes are proposed and where to place assets if any",'
         '"blocks":[{"target_file":"templates/index.html","reason":"why this file/section needs change","mode":"replace_file","code":"..."}]}'
     )
 

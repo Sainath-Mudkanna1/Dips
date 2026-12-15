@@ -54,6 +54,7 @@ th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line);
 th { color:var(--muted); font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.04em; }
 details summary { cursor:pointer; color:var(--accent); font-size:12px; }
 .ai-block-card { border:1px solid var(--line); border-radius:6px; padding:14px; margin-top:14px; }
+.ai-message-card { background:var(--surface-alt); }
 .ai-block-top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
 .ai-block-controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 @media (max-width:900px) { .stats-grid, .form-grid { grid-template-columns:1fr; } }
@@ -397,12 +398,11 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
         <div class="card">
             <h2>Multi-Block AI Code Studio</h2>
             <p style="color:var(--muted);font-size:13px;margin-bottom:14px;">
-                Describe what you want to change. The AI picks which file(s) need changes and splits edits into blocks.
-                You have full control over outer main-page (<code>templates/index.html</code>) and project file code—nothing is saved until you click Apply.
+                Describe what you want to change. You get a normal AI message block along with editable code blocks—nothing is saved until you click Apply.
             </p>
             <div style="margin-bottom:12px;">
                 <label for="ai-ask-input">What do you want to change?</label>
-                <textarea id="ai-ask-input" rows="4" placeholder="Example: Update the outer main page layout, hero section, or add features across templates/index.html and CSS..."></textarea>
+                <textarea id="ai-ask-input" rows="4" placeholder="Example: Update templates/index.html or add a feature..."></textarea>
             </div>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
                 <select id="ai-target-file" style="max-width:320px;">
@@ -477,6 +477,20 @@ function escapeHtmlAttr(str) {
         .replace(/"/g, "&quot;");
 }
 
+function renderAiMessageCard(messageText, providerLabel) {
+    const container = document.getElementById("ai-blocks-container");
+    const msgCard = document.createElement("div");
+    msgCard.className = "ai-block-card ai-message-card";
+    msgCard.innerHTML = `
+        <div class="ai-block-top">
+            <strong>AI Message</strong>
+            <small style="color:var(--muted);">${escapeHtmlAttr(providerLabel || "Assistant")}</small>
+        </div>
+        <p style="font-size:13px;line-height:1.65;color:var(--ink);white-space:pre-line;">${escapeHtmlAttr(messageText || "Review the code block(s) below and click Apply when ready.")}</p>
+    `;
+    container.appendChild(msgCard);
+}
+
 function renderAiBlockCard(block) {
     const container = document.getElementById("ai-blocks-container");
     const applyAllBtn = document.getElementById("btn-apply-all-blocks");
@@ -490,7 +504,7 @@ function renderAiBlockCard(block) {
     card.innerHTML = `
         <div class="ai-block-top">
             <div>
-                <strong>Target File:</strong> <span>${escapeHtmlAttr(block.target_file || "templates/index.html")}</span>
+                <strong>Code Block — Target File:</strong> <span>${escapeHtmlAttr(block.target_file || "templates/index.html")}</span>
                 <small style="color:var(--muted);margin-left:8px;">${escapeHtmlAttr(block.reason || "")}</small>
             </div>
             <div class="ai-block-controls">
@@ -524,6 +538,10 @@ function collectAiBlock(card) {
 }
 
 function addCustomAiBlock() {
+    const container = document.getElementById("ai-blocks-container");
+    if (!container.querySelector(".ai-message-card")) {
+        renderAiMessageCard("Custom block added. Enter your code and click Apply This Block.", "Manual");
+    }
     renderAiBlockCard({
         target_file: "templates/index.html",
         reason: "Custom admin edit block",
@@ -546,7 +564,7 @@ async function generateAiCode() {
     }
 
     applyStatusEl.textContent = "";
-    statusEl.textContent = "Analyzing files and generating change blocks...";
+    statusEl.textContent = "Generating AI message and code blocks...";
     container.innerHTML = "";
     if (applyAllBtn) applyAllBtn.style.display = "none";
 
@@ -559,19 +577,40 @@ async function generateAiCode() {
             },
             body: JSON.stringify({ instruction, target_file })
         });
-        const data = await res.json();
-        if (!res.ok) {
-            statusEl.textContent = "Error: " + (data.error || res.status);
+
+        const rawText = await res.text();
+        let data = null;
+        try {
+            data = JSON.parse(rawText);
+        } catch (_) {
+            const plain = rawText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220);
+            renderAiMessageCard(
+                `Server returned non-JSON (HTTP ${res.status}): ${plain || "check /admin/ai/code route and API keys"}`,
+                "System Notice"
+            );
+            statusEl.textContent = "Could not parse JSON response.";
             return;
         }
+
+        if (!res.ok) {
+            renderAiMessageCard(data.error || `Request failed with HTTP ${res.status}.`, "Error");
+            statusEl.textContent = "Error: " + (data.error || `HTTP ${res.status}`);
+            return;
+        }
+
+        renderAiMessageCard(
+            data.summary || data.message || "Change blocks generated below.",
+            data.provider || "AI"
+        );
+
         const blocks = Array.isArray(data.blocks) && data.blocks.length
             ? data.blocks
             : [{ target_file: data.target_file || "templates/index.html", reason: "Generated block", mode: "replace_file", code: data.code || "" }];
 
         blocks.forEach(renderAiBlockCard);
-        statusEl.textContent = (data.summary ? data.summary + " " : "") +
-            `(${blocks.length} block(s) via ${data.provider || "AI"} — review/edit below, then click Apply.)`;
+        statusEl.textContent = `Generated ${blocks.length} code block(s).`;
     } catch (e) {
+        renderAiMessageCard("Network or request error: " + e.message, "Error");
         statusEl.textContent = "Failed: " + e.message;
     }
 }
@@ -584,7 +623,7 @@ async function applyAiBlocks(blocks) {
         return;
     }
 
-    applyStatusEl.textContent = "Applying selected block(s) and syncing to GitHub...";
+    applyStatusEl.textContent = "Applying selected block(s)...";
     try {
         const res = await fetch("/admin/ai/apply", {
             method: "POST",
@@ -594,9 +633,19 @@ async function applyAiBlocks(blocks) {
             },
             body: JSON.stringify({ blocks: validBlocks })
         });
-        const data = await res.json();
+
+        const rawText = await res.text();
+        let data = null;
+        try {
+            data = JSON.parse(rawText);
+        } catch (_) {
+            const plain = rawText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220);
+            applyStatusEl.textContent = `Non-JSON response (HTTP ${res.status}): ${plain}`;
+            return;
+        }
+
         if (!res.ok) {
-            applyStatusEl.textContent = "Error: " + (data.error || res.status);
+            applyStatusEl.textContent = "Error: " + (data.error || `HTTP ${res.status}`);
             return;
         }
         applyStatusEl.textContent = data.message || "Applied.";
@@ -606,7 +655,7 @@ async function applyAiBlocks(blocks) {
 }
 
 async function applyAllAiBlocks() {
-    const cards = Array.from(document.querySelectorAll("#ai-blocks-container .ai-block-card"));
+    const cards = Array.from(document.querySelectorAll("#ai-blocks-container .ai-block-card:not(.ai-message-card)"));
     await applyAiBlocks(cards.map(collectAiBlock));
 }
 </script>
