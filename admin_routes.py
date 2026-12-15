@@ -1,4 +1,4 @@
-import base64
+﻿import base64
 import hmac
 import json
 import os
@@ -657,14 +657,14 @@ def admin_ai_generate_code():
     prompt = (
         "You are assisting the site admin with full control over the outer main page "
         "(templates/index.html) and related project files.\n"
-        "Decide WHICH file(s) require changes and split the work into one or more clear code blocks.\n"
+        "Decide WHICH file(s) require changes and split the work into one or more clear blocks.\n"
         "For full outer main-page changes, use target_file='templates/index.html' and mode='replace_file' "
         "with complete valid HTML.\n"
         f"Optional file hint from admin: {hint_file or 'Auto-detect best file(s)'}\n\n"
         f"Project files context:\n{project_context}\n\n"
         f"Requested change: {instruction}\n\n"
         "Return ONLY valid JSON with this exact schema (no markdown fences):\n"
-        '{"summary":"clear normal explanation of what changes are proposed and where to place assets if any",'
+        '{"summary":"brief explanation of which files need changes and why",'
         '"blocks":[{"target_file":"templates/index.html","reason":"why this file/section needs change","mode":"replace_file","code":"..."}]}'
     )
 
