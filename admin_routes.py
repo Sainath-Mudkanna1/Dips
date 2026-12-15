@@ -144,6 +144,58 @@ def _auto_pick_photo(title: str, region: str, category_type: str) -> str:
     return DEFAULT_TREK_PHOTOS[idx]
 
 
+def _commit_file_to_github(rel_path: str, content: str | bytes, commit_message: str) -> tuple[bool, str]:
+    token = (os.getenv("GITHUB_TOKEN") or "").strip()
+    repo = (os.getenv("GITHUB_REPO") or "").strip()
+    branch = (os.getenv("GITHUB_BRANCH") or "main").strip()
+
+    if not token or not repo:
+        return False, "GITHUB_TOKEN or GITHUB_REPO not set; saved locally only."
+
+    raw_bytes = content.encode("utf-8") if isinstance(content, str) else content
+    clean_path = rel_path.lstrip("/")
+    api_url = f"https://api.github.com/repos/{repo}/contents/{clean_path}"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+        "User-Agent": "Himyagiri-Admin-Sync",
+    }
+
+    sha = None
+    try:
+        req = urllib.request.Request(f"{api_url}?ref={branch}", headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            existing_data = json.loads(resp.read().decode("utf-8"))
+            sha = existing_data.get("sha")
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            return False, f"GitHub lookup failed ({e.code}): {e.reason}"
+
+    payload = {
+        "message": commit_message,
+        "content": base64.b64encode(raw_bytes).decode("ascii"),
+        "branch": branch,
+    }
+    if sha:
+        payload["sha"] = sha
+
+    try:
+        put_req = urllib.request.Request(
+            api_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="PUT",
+        )
+        with urllib.request.urlopen(put_req, timeout=15) as resp:
+            if resp.status in (200, 201):
+                return True, f"Synced {clean_path} to GitHub ({branch})."
+            return False, f"Unexpected GitHub status: {resp.status}"
+    except Exception as exc:
+        return False, f"GitHub commit error: {exc}"
+
+
 def _resolve_photo(file_storage, manual_url: str, title: str, region: str, category_type: str) -> str:
     if file_storage and file_storage.filename:
         ext = Path(file_storage.filename).suffix.lower()
@@ -151,8 +203,13 @@ def _resolve_photo(file_storage, manual_url: str, title: str, region: str, categ
             upload_dir = _project_root() / "static" / "uploads"
             upload_dir.mkdir(parents=True, exist_ok=True)
             safe_name = f"{secrets.token_hex(6)}_{secure_filename(file_storage.filename)}"
-            file_storage.save(upload_dir / safe_name)
-            return f"/static/uploads/{safe_name}"
+            dest = upload_dir / safe_name
+            file_storage.save(dest)
+            rel_path = f"static/uploads/{safe_name}"
+            gh_ok, gh_msg = _commit_file_to_github(rel_path, dest.read_bytes(), f"Admin upload photo: {safe_name}")
+            if not gh_ok:
+                current_app.logger.warning(gh_msg)
+            return f"/{rel_path}"
 
     cleaned_url = (manual_url or "").strip()
     if cleaned_url:
@@ -173,9 +230,9 @@ def _generate_with_gemini(prompt: str) -> str:
     if not gemini_key:
         raise RuntimeError("Neither OPENAI_API_KEY succeeded nor GEMINI_API_KEY / GOOGLE_API_KEY is set.")
 
-    primary_model = (os.getenv("GEMINI_MODEL") or "gemini-3.8-flash").strip()
+    primary_model = (os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
     candidate_models = []
-    for m in (primary_model, "gemini-2.5-flash", "gemini-2.5-flash-lite"):
+    for m in (primary_model, "gemini-3.5-flash-lite", "gemini-3.8-flash"):
         if m and m not in candidate_models:
             candidate_models.append(m)
 
@@ -206,66 +263,6 @@ def _generate_with_gemini(prompt: str) -> str:
         raise RuntimeError(f"All Gemini fallback models failed: {last_exc}")
     finally:
         client.close()
-
-
-def _commit_file_to_github(rel_path: str, content: str, commit_message: str) -> tuple[bool, str]:
-    token = (os.getenv("GITHUB_TOKEN") or "").strip()
-    repo = (os.getenv("GITHUB_REPO") or "").strip()
-    branch = (os.getenv("GITHUB_BRANCH") or "main").strip()
-
-    if not token or not repo:
-        return False, "GITHUB_TOKEN or GITHUB_REPO not set; saved locally only."
-
-    clean_path = rel_path.lstrip("/")
-    api_url = f"https://api.github.com/repos/{repo}/contents/{clean_path}"
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Content-Type": "application/json",
-        "User-Agent": "Himyagiri-Admin-Sync",
-    }
-
-    sha = None
-    try:
-        req = urllib.request.Request(f"{api_url}?ref={branch}", headers=headers, method="GET")
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            existing_data = json.loads(resp.read().decode("utf-8"))
-            sha = existing_data.get("sha")
-    except urllib.error.HTTPError as e:
-        if e.code != 404:
-            return False, f"GitHub lookup failed ({e.code}): {e.reason}"
-
-    payload = {
-        "message": commit_message,
-        "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
-        "branch": branch,
-    }
-    if sha:
-        payload["sha"] = sha
-
-    try:
-        put_req = urllib.request.Request(
-            api_url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers=headers,
-            method="PUT",
-        )
-        with urllib.request.urlopen(put_req, timeout=15) as resp:
-            if resp.status in (200, 201):
-                return True, f"Synced {clean_path} to GitHub ({branch})."
-            return False, f"Unexpected GitHub status: {resp.status}"
-    except Exception as exc:
-        return False, f"GitHub commit error: {exc}"
-
-
-@admin_bp.before_app_request
-def configure_session_security():
-    is_prod = os.getenv("FLASK_DEBUG", "false").lower() not in ("1", "true", "yes") or bool(os.getenv("RENDER"))
-    current_app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
-    current_app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
-    if is_prod:
-        current_app.config["SESSION_COOKIE_SECURE"] = True
 
 
 @admin_bp.route("/admin", methods=["GET", "POST"])
@@ -347,7 +344,7 @@ def admin_dashboard():
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
         "github_sync_configured": bool(os.getenv("GITHUB_TOKEN") and os.getenv("GITHUB_REPO")),
         "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
+        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         "trek_count": len(treks),
         "batch_count": len(batches),
         "booking_count": len(bookings),

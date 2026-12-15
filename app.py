@@ -15,7 +15,9 @@ from otp_api import otp_bp, ensure_otp_table
 def _resolve_database_uri() -> str:
     raw_uri = (os.getenv("DATABASE_URL") or "sqlite:///himyagiri.db").strip()
     if raw_uri.startswith("postgres://"):
-        raw_uri = raw_uri.replace("postgres://", "postgresql://", 1)
+        raw_uri = raw_uri.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif raw_uri.startswith("postgresql://") and not raw_uri.startswith("postgresql+"):
+        raw_uri = raw_uri.replace("postgresql://", "postgresql+psycopg2://", 1)
     return raw_uri
 
 
@@ -24,6 +26,7 @@ app.config["BRAND_NAME"] = (os.getenv("APP_NAME") or "Himyagiri Venture").strip(
 app.config["SECRET_KEY"] = (os.getenv("SECRET_KEY") or "").strip() or secrets.token_hex(32)
 app.config["SQLALCHEMY_DATABASE_URI"] = _resolve_database_uri()
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 if os.getenv("RENDER") or os.getenv("SESSION_COOKIE_SECURE", "").lower() in ("1", "true", "yes"):
