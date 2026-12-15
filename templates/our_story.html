@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -360,9 +360,32 @@ footer a:hover {
 .brand-wordmark .bw-main { font-family: "Playfair Display", Georgia, serif; font-weight: 800; color: #0f2537; letter-spacing: -0.02em; }
 .brand-wordmark .bw-sub { font-family: "Montserrat", Arial, sans-serif; font-weight: 700; font-size: 0.42em; letter-spacing: 0.28em; text-transform: uppercase; color: #c98224; margin-top: 2px; }
 </style>
+<style id="hv-creative-editorial-font">
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Montserrat:wght@500;600;700&display=swap');
+.hv-creative-headline {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-style: italic;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+}
+.hv-creative-copy {
+    font-family: "Montserrat", Arial, sans-serif;
+    line-height: 1.75;
+}
+.hv-creative-quote {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 1.45rem;
+    line-height: 1.45;
+    border-left: 3px solid #c98224;
+    padding-left: 16px;
+    margin: 20px 0 0;
+}
+</style>
 </head>
 <body>
-
 <header>
     <a href="/" class="brand-lockup">
         <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:42px; width:auto; object-fit:contain; border-radius:6px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
@@ -379,94 +402,12 @@ footer a:hover {
         <a href="/#treks" class="cta-orange">Explore All Trips</a>
     </nav>
 </header>
-
-<section class="story-hero">
-    <div class="container">
-        <small>{{ brand|upper }} · TREK · TRAVEL · EXPLORE</small>
-        <h1>Under the Full Moon, Every Journey Shines Brighter.</h1>
-        <p>Not just a journey. A journey back to your soul.</p>
-        <div class="hero-actions">
-            <a href="/#treks" class="cta-orange">Explore All Trips</a>
-            <a href="#promise" class="ghost-light">Our Promise</a>
-        </div>
-    </div>
-</section>
-
-<section class="section" id="story">
-    <div class="container">
-        <span class="eyebrow">ABOUT {{ brand|upper }}</span>
-        <h2>A Journey That Begins Within</h2>
-        <blockquote>“Every journey begins with a feeling.”</blockquote>
-        <p>We believe the mountains are more than destinations. They are places that invite us to slow down, find perspective and discover the stories waiting within us.</p>
-
-        <div class="ceo-banner">
-            <div>
-                <span class="ceo-role">Chief Executive Officer</span>
-                <h3 style="margin:4px 0 0;">Dipali Mudkanna</h3>
-            </div>
-            <a href="/#treks" class="cta-orange">Explore All Trips</a>
-        </div>
-
-        <span class="eyebrow">DRIVEN BY PURPOSE</span>
-        <h2>It Started With a Love for the Mountains</h2>
-        <p>For <span class="brand-wordmark" aria-label="Himyagiri Ventures"><span class="bw-main">Himyagiri</span><span class="bw-sub">VENTURES</span></span>, that feeling was born in the mountains.</p>
-        <p>Growing up close to the Himalayas, the mountains were experienced not just as beautiful landscapes, but as a way of life: quiet villages, long trails, simple people, sacred places, changing seasons, and the feeling of being truly alive.</p>
-        <p>Over time, a clear truth emerged:</p>
-        <p>People don’t just travel to see places. They travel to find a part of themselves.<br>And that thought became the beginning of this journey.</p>
-        <p>What started as a passion for exploring the Himalayas slowly became a dream: to create journeys that were more meaningful than ordinary holidays.</p>
-
-        <span class="eyebrow" style="margin-top:26px;">FROM ONE DREAM TO MANY JOURNEYS</span>
-        <h2>More Than a Trip. A Story to Carry.</h2>
-        <p>Journeys where you don’t simply tick a destination off your list. You walk through forests. You sit under stars. You meet people who live differently. You hear the silence of the mountains. You challenge yourself. You laugh with strangers who become friends.</p>
-        <p>And somewhere between the trail and the destination, you reconnect with yourself.</p>
-        <blockquote>“Travel should change you, not just your location.”</blockquote>
-        <p>With every trek, every road trip, every spiritual journey and every traveller who trusts us, that belief grows stronger.</p>
-        <p>There are difficult days too: long journeys, unpredictable weather, challenging trails, operational struggles and countless lessons. But every time a traveller returns with a smile, every time someone says “This was more than a trip,” we remember why we began.</p>
-        <p>We travel for experiences. For stories. For friendships. For adventure. For peace. And sometimes, simply to breathe again.</p>
-        <p>The mountains don't just change the view. They change the way we see.</p>
-
-        <span class="eyebrow" style="margin-top:26px;">LEADERSHIP BELIEF</span>
-        <h2>A Journey Back to Yourself</h2>
-        <blockquote>“The greatest journeys don’t always take us somewhere new. Sometimes, they bring us back to ourselves.”</blockquote>
-        <p>From the trails of the Himalayas to sacred journeys, from remote villages to unforgettable adventures, our purpose remains the same: to create journeys that stay with you long after the journey ends.</p>
-        <p>Destinations eventually become memories. But how a journey made you feel, that stays forever.</p>
-    </div>
-</section>
-
-<section class="section section-alt" id="promise">
-    <div class="container">
-        <span class="eyebrow">WHAT GUIDES EVERY JOURNEY</span>
-        <h2>Our Promise to the Mountains &amp; You</h2>
-        <p>Every experience we create is shaped by care for our travellers, respect for the mountains and a belief in travel with meaning.</p>
-
-        <div class="promise-grid">
-            <div class="promise-card">
-                <span class="promise-symbol">&#10010;</span>
-                <h3>Uncompromising Safety</h3>
-                <p>We put responsible planning, trained trek leaders, clear briefings and traveller wellbeing at the heart of every adventure. Specific safety provisions depend on the route and itinerary.</p>
-            </div>
-
-            <div class="promise-card">
-                <span class="promise-symbol">&#9752;</span>
-                <h3>Eco-Conscious Travel</h3>
-                <p>We encourage low-impact travel, responsible waste practices, reduced single-use plastics and respect for the fragile places and communities we visit.</p>
-            </div>
-
-            <div class="promise-card">
-                <span class="promise-symbol">&#10022;</span>
-                <h3>Soul-Healing Experiences</h3>
-                <p>We believe in thoughtfully planned small-group journeys that make room for connection with nature, local culture, fellow travellers and yourself.</p>
-            </div>
-        </div>
-
-        <div class="closing-card">
-            <h3><span class="brand-wordmark" aria-label="Himyagiri Ventures"><span class="bw-main">Himyagiri</span><span class="bw-sub">VENTURES</span></span> · TREK · TRAVEL · EXPLORE</h3>
-            <p>Not just a journey. A journey back to your soul.</p>
-            <a href="/#treks" class="cta-orange">Explore All Trips</a>
-        </div>
-    </div>
-</section>
-
+<main class="wrap" style="max-width:860px;margin:40px auto 72px;padding:0 6%;">
+  <section class="card" style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:28px;">
+    <p class="hv-creative-copy">Exploring every direction, one trail at a time. From the Himalayas in the North to the Western Ghats, Eastern hills and Southern landscapes, we bring people closer to nature through unforgettable trekking adventures across India.</p>
+    <blockquote class="hv-creative-quote">North, South, East or West — every direction has a story, and every trail is an adventure.</blockquote>
+  </section>
+</main>
 <footer id="contact">
     <div class="footer-grid">
         <div>
@@ -508,7 +449,5 @@ footer a:hover {
         &copy; 2026 {{ brand }}. All rights reserved.
     </div>
 </footer>
-
 </body>
 </html>
-
