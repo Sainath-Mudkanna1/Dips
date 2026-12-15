@@ -7,79 +7,56 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>Admin Command Center | {{ brand }}</title>
 <style>
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
-body { background: #f8faf9; color: #0f2537; }
-header {
-    background: #ffffff; padding: 16px 7%; display: flex; justify-content: space-between;
-    align-items: center; position: sticky; top: 0; z-index: 100;
-    box-shadow: 0 2px 12px rgba(15, 37, 55, 0.08); gap: 16px;
-}
-.logo { font-size: 20px; font-weight: bold; color: #0f2537; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
-nav { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
-nav a { text-decoration: none; color: #1f3547; font-size: 14px; font-weight: 600; }
-nav a:hover { color: #c98224; }
-.wrap { max-width: 1260px; margin: 28px auto 64px; padding: 0 7%; }
-.login-card {
-    max-width: 420px; margin: 48px auto; background: #ffffff; border-radius: 14px;
-    padding: 28px; box-shadow: 0 8px 24px rgba(15, 37, 55, 0.08); border-top: 4px solid #c98224;
-}
-.login-card h1 { font-size: 24px; margin-bottom: 8px; }
-.login-card p { color: #526675; font-size: 14px; margin-bottom: 18px; }
-.err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
-.top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
-.cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
-.tab-btn {
-    padding: 9px 15px; border-radius: 25px; border: 1px solid #cfd9e0;
-    background: #ffffff; color: #0f2537; font-weight: bold; font-size: 12px; cursor: pointer;
-}
-.tab-btn.active { background: #c98224; color: #ffffff; border-color: #c98224; }
-.cat-section { display: none; }
-.cat-section.active { display: block; }
-.card {
-    background: #ffffff; border-radius: 14px; padding: 22px;
-    box-shadow: 0 5px 18px rgba(15, 37, 55, 0.06); margin-bottom: 22px;
-    border-top: 4px solid #c98224;
-}
-.card h2 { font-size: 20px; margin-bottom: 14px; }
-.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-.stat-box { background: #f8faf9; border: 1px solid #e2e9ee; border-radius: 10px; padding: 16px; }
-.stat-box small { color: #5b6f7e; font-size: 12px; display: block; }
-.stat-box strong { font-size: 24px; color: #0f2537; }
-.form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.form-grid .full { grid-column: 1 / -1; }
-label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px; color: #1f3547; }
-input, select, textarea {
-    width: 100%; padding: 9px 11px; border: 1px solid #cfd9e0; border-radius: 8px; font-size: 13px;
-}
-textarea.code-area { font-family: Consolas, monospace; font-size: 12px; line-height: 1.45; }
-.btn-orange {
-    background: #c98224; color: #ffffff; border: none; padding: 9px 16px;
-    border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-block;
-}
-.btn-orange:hover { background: #ab6b16; }
-.btn-dark {
-    background: #0f2537; color: #ffffff; border: none; padding: 8px 14px;
-    border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; text-decoration: none; display: inline-block;
-}
-.btn-del {
-    background: #b91c1c; color: #ffffff; border: none; padding: 7px 12px;
-    border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px;
-}
-.inline-form { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eef2f5; vertical-align: top; }
-th { color: #526675; font-size: 11px; text-transform: uppercase; }
-details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size: 12px; }
-.ai-block-card {
-    background: #f8faf9; border: 1px solid #d6e0e6; border-radius: 10px;
-    padding: 14px; margin-top: 14px;
-}
-.ai-block-top {
-    display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
-}
-.ai-block-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-@media (max-width: 900px) { .stats-grid, .form-grid { grid-template-columns: 1fr; } }
+:root { --accent:#c98224; --accent-dark:#ab6b16; --ink:#1a1a1a; --muted:#6b7280; --line:#e5e7eb; --bg:#fafafa; --surface-alt:#f3f4f6; --danger:#dc2626; }
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+body { background:var(--bg); color:var(--ink); line-height:1.5; }
+h1 { font-size:22px; font-weight:600; }
+header { background:#fff; padding:14px 6%; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:100; border-bottom:1px solid var(--line); gap:16px; }
+.logo { font-size:17px; font-weight:600; color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; gap:10px; }
+nav { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+nav a { text-decoration:none; color:var(--muted); font-size:14px; }
+nav a:hover { color:var(--accent); }
+.wrap { max-width:1200px; margin:28px auto 64px; padding:0 6%; }
+.login-card { max-width:380px; margin:64px auto; background:#fff; border:1px solid var(--line); border-radius:8px; padding:28px; }
+.login-card h1 { font-size:20px; margin-bottom:6px; }
+.login-card p { color:var(--muted); font-size:13px; margin-bottom:18px; }
+.err { background:#fef2f2; color:var(--danger); border:1px solid #fecaca; padding:9px 12px; border-radius:6px; font-size:13px; margin-bottom:14px; }
+.top-bar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+.cat-tabs { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:22px; border-bottom:1px solid var(--line); }
+.tab-btn { padding:10px 14px; border:none; border-bottom:2px solid transparent; background:none; color:var(--muted); font-size:13px; cursor:pointer; margin-bottom:-1px; }
+.tab-btn:hover { color:var(--ink); }
+.tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+.cat-section { display:none; }
+.cat-section.active { display:block; }
+.card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; margin-bottom:20px; }
+.card h2 { font-size:16px; font-weight:600; margin-bottom:14px; }
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+.stat-box { border:1px solid var(--line); border-radius:6px; padding:14px; }
+.stat-box small { color:var(--muted); font-size:12px; display:block; }
+.stat-box strong { font-size:22px; font-weight:600; }
+.form-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.form-grid .full { grid-column:1 / -1; }
+.edit-inline-form { margin-top:10px; background:var(--surface-alt); padding:12px; border-radius:6px; border:1px solid var(--line); }
+label { display:block; font-size:12px; font-weight:500; margin-bottom:4px; color:var(--muted); }
+input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:#fff; color:var(--ink); }
+input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); }
+textarea.code-area { font-family:Consolas, Menlo, monospace; font-size:12px; line-height:1.45; }
+.btn-orange, .btn-dark, .btn-del { border:none; border-radius:6px; font-weight:500; cursor:pointer; text-decoration:none; display:inline-block; font-size:13px; padding:8px 14px; }
+.btn-orange { background:var(--accent); color:#fff; }
+.btn-orange:hover { background:var(--accent-dark); }
+.btn-dark { background:#fff; color:var(--ink); border:1px solid var(--line); }
+.btn-dark:hover { border-color:var(--accent); color:var(--accent); }
+.btn-del { background:#fff; color:var(--danger); border:1px solid #fecaca; }
+.btn-del:hover { background:#fef2f2; }
+.inline-form { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+table { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
+th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.04em; }
+details summary { cursor:pointer; color:var(--accent); font-size:12px; }
+.ai-block-card { border:1px solid var(--line); border-radius:6px; padding:14px; margin-top:14px; }
+.ai-block-top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.ai-block-controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+@media (max-width:900px) { .stats-grid, .form-grid { grid-template-columns:1fr; } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -89,7 +66,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
 
 <header>
     <a href="/" class="logo">
-        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:42px;width:auto;object-fit:contain;border-radius:6px;">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;">
         <span>{{ brand }} Admin</span>
     </a>
     <nav>
@@ -115,7 +92,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                 <label for="password">Admin Password</label>
                 <input id="password" name="password" type="password" placeholder="Enter admin password" required autofocus>
             </div>
-            <button type="submit" class="btn-orange" style="width:100%;padding:12px;">Sign In</button>
+            <button type="submit" class="btn-orange" style="width:100%;padding:11px;">Sign In</button>
         </form>
     </div>
 </div>
@@ -124,7 +101,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
     <div class="top-bar">
         <div>
             <h1>Admin Master Control Center</h1>
-            <p style="color:#526675;font-size:14px;margin-top:4px;">Complete control over treks &amp; trips, batches, bookings, reviews, AI studio, and project files.</p>
+            <p style="color:var(--muted);font-size:14px;margin-top:4px;">Complete control over treks &amp; trips, batches, bookings, reviews, AI studio, and project files.</p>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             <a href="/admin/export-bookings.csv" class="btn-dark">Export Bookings CSV</a>
@@ -227,7 +204,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                             {% if t.image_url %}
                             <img src="{{ t.image_url }}" alt="{{ t.title }}" style="width:72px;height:48px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;">
                             {% endif %}
-                            <strong>{{ t.title }}</strong><br><small style="color:#526675;">{{ t.summary }}</small>
+                            <strong>{{ t.title }}</strong><br><small style="color:var(--muted);">{{ t.summary }}</small>
                         </td>
                         <td><strong>{{ t.category_type or 'Trek' }}</strong> &bull; {{ t.region }}<br><small>{{ t.difficulty }}</small></td>
                         <td>{{ t.duration_days }}d &bull; {{ t.altitude_ft }} ft</td>
@@ -239,7 +216,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                             </form>
                             <details style="margin-top:8px;">
                                 <summary>Edit Details &amp; Photos</summary>
-                                <form method="post" action="/admin/treks/{{ t.id }}/edit" enctype="multipart/form-data" class="form-grid" style="margin-top:10px;background:#f8faf9;padding:12px;border-radius:8px;">
+                                <form method="post" action="/admin/treks/{{ t.id }}/edit" enctype="multipart/form-data" class="form-grid edit-inline-form">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <div><label>Title</label><input name="title" value="{{ t.title }}" required></div>
                                     <div>
@@ -414,7 +391,7 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
     <section id="tab-ai-studio" class="cat-section">
         <div class="card">
             <h2>Multi-Block AI Code Studio</h2>
-            <p style="color:#526675;font-size:13px;margin-bottom:14px;">
+            <p style="color:var(--muted);font-size:13px;margin-bottom:14px;">
                 Describe what you want to change. The AI picks which file(s) need changes and splits edits into blocks.
                 You have full control over outer main-page (<code>templates/index.html</code>) and project file code—nothing is saved until you click Apply.
             </p>
@@ -431,10 +408,10 @@ details summary { cursor: pointer; color: #c98224; font-weight: bold; font-size:
                 </select>
                 <button type="button" class="btn-orange" onclick="generateAiCode()">Generate Change Blocks</button>
                 <button type="button" class="btn-dark" onclick="addCustomAiBlock()">+ Add Custom Block</button>
-                <button type="button" id="btn-apply-all-blocks" class="btn-orange" style="background:#15803d;display:none;" onclick="applyAllAiBlocks()">One-Click Apply All Blocks</button>
+                <button type="button" id="btn-apply-all-blocks" class="btn-orange" style="display:none;" onclick="applyAllAiBlocks()">One-Click Apply All Blocks</button>
             </div>
-            <p id="ai-gen-status" style="font-size:13px;color:#0f2537;font-weight:bold;margin-top:6px;"></p>
-            <p id="ai-apply-status" style="font-size:13px;color:#15803d;font-weight:bold;margin-top:6px;"></p>
+            <p id="ai-gen-status" style="font-size:13px;color:var(--ink);font-weight:500;margin-top:6px;"></p>
+            <p id="ai-apply-status" style="font-size:13px;color:var(--accent-dark);font-weight:500;margin-top:6px;"></p>
             <div id="ai-blocks-container"></div>
         </div>
     </section>
@@ -509,7 +486,7 @@ function renderAiBlockCard(block) {
         <div class="ai-block-top">
             <div>
                 <strong>Target File:</strong> <span>${escapeHtmlAttr(block.target_file || "templates/index.html")}</span>
-                <small style="color:#526675;margin-left:8px;">${escapeHtmlAttr(block.reason || "")}</small>
+                <small style="color:var(--muted);margin-left:8px;">${escapeHtmlAttr(block.reason || "")}</small>
             </div>
             <div class="ai-block-controls">
                 <select class="ai-blk-file" style="width:auto;">${optionsHtml}</select>
