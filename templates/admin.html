@@ -61,13 +61,18 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<style id="himyagiri-wordmark-style">
+.brand-wordmark { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; text-decoration: none; vertical-align: middle; }
+.brand-wordmark .bw-main { font-family: "Playfair Display", Georgia, serif; font-weight: 800; color: #0f2537; letter-spacing: -0.02em; }
+.brand-wordmark .bw-sub { font-family: "Montserrat", Arial, sans-serif; font-weight: 700; font-size: 0.42em; letter-spacing: 0.28em; text-transform: uppercase; color: #c98224; margin-top: 2px; }
+</style>
 </head>
 <body>
 
 <header>
     <a href="/" class="logo">
         <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;">
-        <span>{{ brand }} Admin</span>
+        <span><span class="brand-wordmark" aria-label="Himyagiri Ventures"><span class="bw-main">Himyagiri</span><span class="bw-sub">VENTURES</span></span> Admin</span>
     </a>
     <nav>
         <a href="/">Home</a>

@@ -355,6 +355,11 @@ footer a:hover {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<style id="himyagiri-wordmark-style">
+.brand-wordmark { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; text-decoration: none; vertical-align: middle; }
+.brand-wordmark .bw-main { font-family: "Playfair Display", Georgia, serif; font-weight: 800; color: #0f2537; letter-spacing: -0.02em; }
+.brand-wordmark .bw-sub { font-family: "Montserrat", Arial, sans-serif; font-weight: 700; font-size: 0.42em; letter-spacing: 0.28em; text-transform: uppercase; color: #c98224; margin-top: 2px; }
+</style>
 </head>
 <body>
 
@@ -362,7 +367,7 @@ footer a:hover {
     <a href="/" class="brand-lockup">
         <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:42px; width:auto; object-fit:contain; border-radius:6px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';">
         <span class="brand-mark" style="display:none;">H</span>
-        <span>{{ brand }}</span>
+        <span><span class="brand-wordmark" aria-label="Himyagiri Ventures"><span class="bw-main">Himyagiri</span><span class="bw-sub">VENTURES</span></span></span>
     </a>
 
     <nav>
@@ -404,7 +409,7 @@ footer a:hover {
 
         <span class="eyebrow">DRIVEN BY PURPOSE</span>
         <h2>It Started With a Love for the Mountains</h2>
-        <p>For {{ brand }}, that feeling was born in the mountains.</p>
+        <p>For <span class="brand-wordmark" aria-label="Himyagiri Ventures"><span class="bw-main">Himyagiri</span><span class="bw-sub">VENTURES</span></span>, that feeling was born in the mountains.</p>
         <p>Growing up close to the Himalayas, the mountains were experienced not just as beautiful landscapes, but as a way of life: quiet villages, long trails, simple people, sacred places, changing seasons, and the feeling of being truly alive.</p>
         <p>Over time, a clear truth emerged:</p>
         <p>People don’t just travel to see places. They travel to find a part of themselves.<br>And that thought became the beginning of this journey.</p>
@@ -455,7 +460,7 @@ footer a:hover {
         </div>
 
         <div class="closing-card">
-            <h3>{{ brand }} · TREK · TRAVEL · EXPLORE</h3>
+            <h3><span class="brand-wordmark" aria-label="Himyagiri Ventures"><span class="bw-main">Himyagiri</span><span class="bw-sub">VENTURES</span></span> · TREK · TRAVEL · EXPLORE</h3>
             <p>Not just a journey. A journey back to your soul.</p>
             <a href="/#treks" class="cta-orange">Explore All Trips</a>
         </div>
