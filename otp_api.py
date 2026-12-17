@@ -62,25 +62,31 @@ def hash_otp(identifier: str, code: str) -> str:
 
 
 def deliver_email_otp(email: str, phone: str, code: str, purpose: str) -> bool:
-    smtp_host = os.getenv("SMTP_HOST", "").strip()
-    smtp_user = os.getenv("SMTP_USER", "").strip()
-    smtp_pass = os.getenv("SMTP_PASS", "").strip()
+    smtp_host = (os.getenv("SMTP_HOST") or "smtp.gmail.com").strip()
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user = (os.getenv("SMTP_USER") or "").strip()
+    smtp_pass = (os.getenv("SMTP_PASS") or "").replace(" ", "").strip()
+
     if not (smtp_host and smtp_user and smtp_pass and email):
         return False
 
     brand = current_app.config.get("BRAND_NAME", "Himyagiri Ventures")
     msg = EmailMessage()
     msg["Subject"] = f"{brand} — Your Verification OTP ({code})"
-    msg["From"] = smtp_user
+    msg["From"] = f"{brand} <{smtp_user}>"
     msg["To"] = email
+    msg["Reply-To"] = smtp_user
     msg.set_content(
+        f"Hello,\n\n"
         f"Your one-time password (OTP) for {brand} ({purpose}) is: {code}\n"
-        f"Mobile number recorded: {phone or 'N/A'}\n"
-        f"This code expires in {OTP_TTL_SECONDS // 60} minutes."
+        f"Mobile number recorded: {phone or 'N/A'}\n\n"
+        f"This code expires in {OTP_TTL_SECONDS // 60} minutes.\n"
+        f"If you did not request this code, you can safely ignore this email."
     )
-    with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+        server.ehlo()
         server.starttls()
+        server.ehlo()
         server.login(smtp_user, smtp_pass)
         server.send_message(msg)
     return True
@@ -108,7 +114,7 @@ def verify_email_otp_challenge(email: str, code: str, purpose: str) -> tuple[boo
     ).mappings().first()
 
     if not row:
-        return False, "No active Email OTP found. Please click Send Email OTP first."
+        return False, "No active Email OTP found. Please click Send OTP first."
     if now > int(row["expires_at"]):
         return False, "OTP expired. Please request a new Email OTP."
     if int(row["attempts"]) >= MAX_OTP_ATTEMPTS:
@@ -180,7 +186,7 @@ def api_send_otp():
     dev_mode = os.getenv("OTP_DEV_MODE", "0") == "1"
     if not delivered and not dev_mode:
         return jsonify({
-            "error": "Email SMTP not configured. Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS (or OTP_DEV_MODE=1 for testing)."
+            "error": "Email OTP failed to send. Verify SMTP_USER and your Gmail App Password in SMTP_PASS."
         }), 503
 
     res = {
