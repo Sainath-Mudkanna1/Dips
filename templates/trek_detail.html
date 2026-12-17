@@ -167,14 +167,18 @@ footer { background:#0f2537; color:#c6d4df; text-align:center; padding:28px 7%; 
                 <input id="trekker_name" name="trekker_name" type="text" placeholder="Enter your full name" required>
             </div>
             <div>
-                <label for="trekker_phone">Phone Number (10 digits)</label>
+                <label for="trekker_phone">Mobile Number (10 digits)</label>
+                <input id="trekker_phone" name="trekker_phone" type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="9876543210" required>
+            </div>
+            <div>
+                <label for="trekker_email">Email Address (for free OTP)</label>
                 <div class="phone-otp-row">
-                    <input id="trekker_phone" name="trekker_phone" type="tel" pattern="[0-9]{10}" maxlength="10" placeholder="9876543210" required>
+                    <input id="trekker_email" name="trekker_email" type="email" placeholder="you@example.com" required>
                     <button type="button" id="bookSendOtpBtn" class="btn-secondary">Send OTP</button>
                 </div>
             </div>
             <div>
-                <label for="otp">6-Digit OTP</label>
+                <label for="otp">6-Digit Email OTP</label>
                 <input id="otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6-digit OTP" required>
             </div>
             <div id="bookOtpStatus" class="otp-status" style="display:none;"></div>
@@ -194,16 +198,18 @@ function moveGallery(step) {
 }
 (function () {
     const sendBtn = document.getElementById("bookSendOtpBtn");
+    const emailInput = document.getElementById("trekker_email");
     const phoneInput = document.getElementById("trekker_phone");
     const statusBox = document.getElementById("bookOtpStatus");
-    if (!sendBtn || !phoneInput || !statusBox) return;
+    if (!sendBtn || !emailInput || !statusBox) return;
     sendBtn.addEventListener("click", async function () {
-        const phone = phoneInput.value.trim();
-        if (!/^[0-9]{10}$/.test(phone)) {
+        const email = emailInput.value.trim();
+        const phone = phoneInput ? phoneInput.value.trim() : "";
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
             statusBox.style.display = "block";
             statusBox.style.background = "#fdecec";
             statusBox.style.color = "#a12323";
-            statusBox.textContent = "Enter a valid 10-digit phone number first.";
+            statusBox.textContent = "Enter a valid email address first.";
             return;
         }
         sendBtn.disabled = true;
@@ -212,25 +218,25 @@ function moveGallery(step) {
             const res = await fetch("/api/otp/send", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ phone: phone, purpose: "booking" })
+                body: JSON.stringify({ email: email, phone: phone, purpose: "booking" })
             });
             const data = await res.json();
             statusBox.style.display = "block";
             if (!res.ok) {
                 statusBox.style.background = "#fdecec";
                 statusBox.style.color = "#a12323";
-                statusBox.textContent = data.error || "Could not send OTP.";
+                statusBox.textContent = data.error || "Could not send Email OTP.";
             } else {
                 statusBox.style.background = "#e8f6ee";
                 statusBox.style.color = "#1b6b3a";
                 const devHint = data.dev_otp ? " (Dev OTP: " + data.dev_otp + ")" : "";
-                statusBox.textContent = (data.message || "OTP sent.") + devHint;
+                statusBox.textContent = (data.message || "Email OTP sent.") + devHint;
             }
         } catch (err) {
             statusBox.style.display = "block";
             statusBox.style.background = "#fdecec";
             statusBox.style.color = "#a12323";
-            statusBox.textContent = "Network error while sending OTP.";
+            statusBox.textContent = "Network error while sending Email OTP.";
         } finally {
             sendBtn.disabled = false;
             sendBtn.textContent = "Send OTP";

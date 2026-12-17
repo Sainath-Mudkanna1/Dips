@@ -143,9 +143,30 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 <tr><td>Brand Name</td><td>{{ info.brand }}</td></tr>
                 <tr><td>Database URI</td><td>{{ info.db_uri }}</td></tr>
                 <tr><td>Instance Folder</td><td>{{ info.instance_path }}</td></tr>
+                <tr><td>Email OTP SMTP Configured</td><td>{{ "Yes" if info.smtp_configured else "No (set SMTP_HOST, SMTP_USER, SMTP_PASS)" }}</td></tr>
                 <tr><td>OpenAI API Configured</td><td>{{ "Yes (" ~ info.openai_model ~ ")" if info.openai_configured else "No (set OPENAI_API_KEY)" }}</td></tr>
                 <tr><td>Gemini Fallback Configured</td><td>{{ "Yes (" ~ info.gemini_model ~ ")" if info.gemini_configured else "No (set GEMINI_API_KEY)" }}</td></tr>
                 <tr><td>GitHub Auto-Sync</td><td>{{ "Enabled" if info.github_sync_configured else "Off (set GITHUB_TOKEN & GITHUB_REPO)" }}</td></tr>
+            </table>
+        </div>
+        <div class="card">
+            <h2>Recent Email OTP Verification Logs</h2>
+            <table>
+                <thead><tr><th>ID</th><th>Email</th><th>Mobile Number</th><th>Purpose</th><th>Status</th><th>Attempts</th></tr></thead>
+                <tbody>
+                {% for log in otp_logs %}
+                    <tr>
+                        <td>#{{ log.id }}</td>
+                        <td><strong>{{ log.email or '-' }}</strong></td>
+                        <td>{{ log.phone or '-' }}</td>
+                        <td>{{ log.purpose }}</td>
+                        <td>{{ "Verified" if log.verified else "Pending / Expired" }}</td>
+                        <td>{{ log.attempts }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" style="color:var(--muted);">No OTP records yet.</td></tr>
+                {% endfor %}
+                </tbody>
             </table>
         </div>
         <div class="card">
@@ -333,15 +354,16 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
     </section>
     <section id="tab-bookings" class="cat-section">
         <div class="card">
-            <h2>All Bookings</h2>
+            <h2>All Bookings (Trekker Email &amp; Mobile Number)</h2>
             <table>
-                <thead><tr><th>ID</th><th>Trek / Trip &amp; Batch</th><th>Guest</th><th>Phone</th><th>Order ID</th><th>Status Control</th><th>Delete</th></tr></thead>
+                <thead><tr><th>ID</th><th>Trek / Trip &amp; Batch</th><th>Guest</th><th>Email</th><th>Mobile</th><th>Order ID</th><th>Status Control</th><th>Delete</th></tr></thead>
                 <tbody>
                 {% for bk in bookings %}
                     <tr>
                         <td>#{{ bk.id }}</td>
                         <td>{{ trek_names.get(bk.trek_id, "Item #" ~ bk.trek_id) }}<br><small>Batch #{{ bk.batch_id }}</small></td>
                         <td><strong>{{ bk.trekker_name }}</strong></td>
+                        <td>{{ bk.trekker_email or '-' }}</td>
                         <td>{{ bk.trekker_phone }}</td>
                         <td><small>{{ bk.razorpay_order_id or '-' }}</small></td>
                         <td>

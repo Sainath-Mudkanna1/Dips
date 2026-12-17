@@ -51,6 +51,7 @@ class Booking(db.Model):
     batch_id = db.Column(db.Integer, db.ForeignKey("batch.id"), nullable=True)
     trekker_name = db.Column(db.String(120), nullable=False)
     trekker_phone = db.Column(db.String(20), nullable=False)
+    trekker_email = db.Column(db.String(160), nullable=True)
     status = db.Column(db.String(40), nullable=False, default="ORDER_CREATED")
     razorpay_order_id = db.Column(db.String(100), nullable=True)
     razorpay_payment_id = db.Column(db.String(100), nullable=True)
@@ -69,13 +70,20 @@ class Review(db.Model):
 def ensure_trek_columns():
     engine = db.engine
     inspector = inspect(engine)
-    if "trek" not in inspector.get_table_names():
-        return
-    existing_cols = {col["name"] for col in inspector.get_columns("trek")}
-    with engine.begin() as conn:
-        if "category_type" not in existing_cols:
-            conn.execute(text("ALTER TABLE trek ADD COLUMN category_type VARCHAR(32) NOT NULL DEFAULT 'Trek'"))
-        if "image_url" not in existing_cols:
-            conn.execute(text("ALTER TABLE trek ADD COLUMN image_url VARCHAR(300)"))
-        if "gallery_images" not in existing_cols:
-            conn.execute(text("ALTER TABLE trek ADD COLUMN gallery_images TEXT"))
+    tables = inspector.get_table_names()
+
+    if "trek" in tables:
+        existing_cols = {col["name"] for col in inspector.get_columns("trek")}
+        with engine.begin() as conn:
+            if "category_type" not in existing_cols:
+                conn.execute(text("ALTER TABLE trek ADD COLUMN category_type VARCHAR(32) NOT NULL DEFAULT 'Trek'"))
+            if "image_url" not in existing_cols:
+                conn.execute(text("ALTER TABLE trek ADD COLUMN image_url VARCHAR(300)"))
+            if "gallery_images" not in existing_cols:
+                conn.execute(text("ALTER TABLE trek ADD COLUMN gallery_images TEXT"))
+
+    if "booking" in tables:
+        booking_cols = {col["name"] for col in inspector.get_columns("booking")}
+        with engine.begin() as conn:
+            if "trekker_email" not in booking_cols:
+                conn.execute(text("ALTER TABLE booking ADD COLUMN trekker_email VARCHAR(160)"))
