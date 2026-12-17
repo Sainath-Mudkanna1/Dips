@@ -20,23 +20,32 @@ MAX_OTP_ATTEMPTS = int(os.getenv("MAX_OTP_ATTEMPTS", "5"))
 
 
 def ensure_otp_table():
-    db.session.execute(
-        text(
-            """
-            CREATE TABLE IF NOT EXISTS otp_challenges (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                phone TEXT NOT NULL,
-                purpose TEXT NOT NULL,
-                otp_hash TEXT NOT NULL,
-                expires_at INTEGER NOT NULL,
-                attempts INTEGER NOT NULL DEFAULT 0,
-                verified INTEGER NOT NULL DEFAULT 0,
-                created_at INTEGER NOT NULL
-            )
-            """
-        )
+    pk_col = (
+        "id INTEGER PRIMARY KEY AUTOINCREMENT"
+        if db.engine.dialect.name == "sqlite"
+        else "id SERIAL PRIMARY KEY"
     )
-    db.session.commit()
+    try:
+        db.session.execute(
+            text(
+                f"""
+                CREATE TABLE IF NOT EXISTS otp_challenges (
+                    {pk_col},
+                    phone TEXT NOT NULL,
+                    purpose TEXT NOT NULL,
+                    otp_hash TEXT NOT NULL,
+                    expires_at INTEGER NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0,
+                    verified INTEGER NOT NULL DEFAULT 0,
+                    created_at INTEGER NOT NULL
+                )
+                """
+            )
+        )
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
 
 
 def hash_otp(phone: str, code: str) -> str:
