@@ -1,12 +1,17 @@
 import csv
 import io
 import os
+import re
+
 from flask import Blueprint, Response, current_app, render_template, request, jsonify, redirect, url_for, session
 import razorpay
+
 from models import db, Trek, Batch, Booking
-from otp_api import verify_otp_challenge
+from otp_api import verify_email_otp_challenge
 
 main_bp = Blueprint("main", __name__)
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def get_rzp():
@@ -53,7 +58,7 @@ def home():
         regions=regions,
         selected_region=region,
         selected_difficulty=difficulty,
-        selected_duration=duration_band
+        selected_duration=duration_band,
     )
 
 
@@ -67,7 +72,7 @@ def trek_detail(trek_id):
         brand=current_app.config["BRAND_NAME"],
         trek=trek,
         days=days,
-        rzp_key_id=rzp_id
+        rzp_key_id=rzp_id,
     )
 
 
@@ -79,20 +84,21 @@ def book_trek(trek_id):
 
     name = (request.form.get("trekker_name") or "").strip()
     phone = "".join(ch for ch in (request.form.get("trekker_phone") or "") if ch.isdigit())
+    email = (request.form.get("trekker_email") or "").strip().lower()
     otp = "".join(ch for ch in (request.form.get("otp") or "") if ch.isdigit())
     batch_id = int(request.form["batch_id"]) if request.form.get("batch_id") else None
 
-    if not name or len(phone) != 10:
+    if not name or len(phone) != 10 or not EMAIL_RE.fullmatch(email):
         return render_template(
             "trek_detail.html",
             brand=current_app.config["BRAND_NAME"],
             trek=trek,
             days=days,
             rzp_key_id=rzp_id,
-            otp_error="Please enter your full name and a valid 10-digit phone number."
+            otp_error="Please enter your full name, a valid 10-digit mobile number, and a valid email address.",
         ), 400
 
-    ok, err = verify_otp_challenge(phone, otp, "booking")
+    ok, err = verify_email_otp_challenge(email, otp, "booking")
     if not ok:
         return render_template(
             "trek_detail.html",
@@ -100,7 +106,7 @@ def book_trek(trek_id):
             trek=trek,
             days=days,
             rzp_key_id=rzp_id,
-            otp_error=err
+            otp_error=err,
         ), 401
 
     batch = db.session.get(Batch, batch_id) if batch_id else None
@@ -111,7 +117,7 @@ def book_trek(trek_id):
             trek=trek,
             days=days,
             rzp_key_id=rzp_id,
-            otp_error="Selected batch is sold out."
+            otp_error="Selected batch is sold out.",
         ), 400
 
     booking = Booking(
@@ -119,7 +125,8 @@ def book_trek(trek_id):
         batch_id=batch.id if batch else None,
         trekker_name=name,
         trekker_phone=phone,
-        status="OTP_VERIFIED"
+        trekker_email=email,
+        status="OTP_VERIFIED",
     )
     if batch:
         batch.seats_left -= 1
@@ -149,23 +156,29 @@ def suggest_trek():
         matches=matches,
         max_days=max_days,
         max_budget=max_budget,
-        difficulty=difficulty
+        difficulty=difficulty,
     )
 
 
 @main_bp.route("/my-bookings", methods=["GET", "POST"])
 def my_bookings():
-    phone = ""
+    lookup_query = ""
     bookings = []
     if request.method == "POST":
-        phone = request.form.get("phone", "").strip()
-        if phone:
-            bookings = Booking.query.filter_by(trekker_phone=phone).order_by(Booking.id.desc()).all()
+        lookup_query = (request.form.get("email") or request.form.get("phone") or "").strip()
+        if lookup_query:
+            clean_digits = "".join(ch for ch in lookup_query if ch.isdigit())
+            if "@" in lookup_query:
+                bookings = Booking.query.filter(
+                    Booking.trekker_email.ilike(lookup_query.lower())
+                ).order_by(Booking.id.desc()).all()
+            elif clean_digits:
+                bookings = Booking.query.filter_by(trekker_phone=clean_digits).order_by(Booking.id.desc()).all()
     return render_template(
         "my_bookings.html",
         brand=current_app.config["BRAND_NAME"],
-        phone=phone,
-        bookings=bookings
+        phone=lookup_query,
+        bookings=bookings,
     )
 
 
@@ -192,7 +205,7 @@ def booking_receipt(booking_id):
         brand=current_app.config["BRAND_NAME"],
         booking=booking,
         trek=trek,
-        batch=batch
+        batch=batch,
     )
 
 
@@ -230,7 +243,7 @@ def faq():
         {
             "category": "Bookings & Batches",
             "q": "How do I check my booking status or cancel a trek booking?",
-            "a": "Go to My Bookings, look up your bookings by your phone number, and review or cancel an active booking if your plans change. Available batch seats update automatically when a booking is cancelled.",
+            "a": "Go to My Bookings, look up your bookings by your email or mobile number, and review or cancel an active booking if your plans change. Available batch seats update automatically when a booking is cancelled.",
             "link_text": "Go to My Bookings",
             "link_url": "/my-bookings",
         },
@@ -249,13 +262,22 @@ def export_bookings_csv():
     bookings = Booking.query.order_by(Booking.id.desc()).all()
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["booking_id", "trek_id", "batch_id", "trekker_name", "trekker_phone", "razorpay_order_id", "status"])
+    writer.writerow(["booking_id", "trek_id", "batch_id", "trekker_name", "trekker_email", "trekker_phone", "razorpay_order_id", "status"])
     for b in bookings:
-        writer.writerow([b.id, b.trek_id, b.batch_id or "", b.trekker_name, b.trekker_phone, b.razorpay_order_id or "", b.status])
+        writer.writerow([
+            b.id,
+            b.trek_id,
+            b.batch_id or "",
+            b.trekker_name,
+            b.trekker_email or "",
+            b.trekker_phone,
+            b.razorpay_order_id or "",
+            b.status,
+        ])
     return Response(
         buf.getvalue(),
         mimetype="text/csv",
-        headers={"Content-Disposition": "attachment; filename=himyagiri_bookings.csv"}
+        headers={"Content-Disposition": "attachment; filename=himyagiri_bookings.csv"},
     )
 
 
@@ -272,7 +294,7 @@ def export_batches_csv():
     return Response(
         buf.getvalue(),
         mimetype="text/csv",
-        headers={"Content-Disposition": "attachment; filename=himyagiri_batches.csv"}
+        headers={"Content-Disposition": "attachment; filename=himyagiri_batches.csv"},
     )
 
 
@@ -298,7 +320,7 @@ def api_treks():
             "batches": [
                 {"id": b.id, "start_date": b.start_date, "seats_left": b.seats_left}
                 for b in t.batches
-            ]
+            ],
         })
     return jsonify({"count": len(payload), "treks": payload})
 
@@ -308,6 +330,7 @@ def create_order():
     data = request.get_json(force=True)
     name = (data.get("name") or "").strip()
     phone = "".join(ch for ch in (data.get("phone") or "") if ch.isdigit())
+    email = (data.get("email") or "").strip().lower()
     if not name or len(phone) < 10:
         return jsonify({"error": "Please provide a valid name and at least a 10-digit phone number."}), 400
 
@@ -323,7 +346,8 @@ def create_order():
         batch_id=batch.id if batch else None,
         trekker_name=name,
         trekker_phone=phone,
-        status="ORDER_CREATED"
+        trekker_email=email or None,
+        status="ORDER_CREATED",
     )
     if batch:
         batch.seats_left -= 1
@@ -335,13 +359,13 @@ def create_order():
         return jsonify({
             "booking_id": booking.id,
             "test_mode": True,
-            "message": "Booking logged in local test mode (add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env for live Razorpay checkout)"
+            "message": "Booking logged in local test mode (add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env for live Razorpay checkout)",
         })
 
     order = rzp_client.order.create({
         "amount": trek.price_inr * 100,
         "currency": "INR",
-        "receipt": f"himyagiri_{booking.id}"
+        "receipt": f"himyagiri_{booking.id}",
     })
     booking.razorpay_order_id = order["id"]
     db.session.commit()
@@ -350,7 +374,7 @@ def create_order():
         "order_id": order["id"],
         "amount": order["amount"],
         "key_id": rzp_id,
-        "trek_title": trek.title
+        "trek_title": trek.title,
     })
 
 
@@ -368,7 +392,7 @@ def verify_payment():
         rzp_client.utility.verify_payment_signature({
             "razorpay_order_id": data["razorpay_order_id"],
             "razorpay_payment_id": data["razorpay_payment_id"],
-            "razorpay_signature": data["razorpay_signature"]
+            "razorpay_signature": data["razorpay_signature"],
         })
         booking.status = "PAID"
         db.session.commit()
