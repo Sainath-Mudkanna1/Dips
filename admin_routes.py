@@ -6,6 +6,7 @@ import re
 import secrets
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -181,6 +182,21 @@ def _auto_pick_photo(title: str, region: str, category_type: str) -> str:
     return DEFAULT_TREK_PHOTOS[idx]
 
 
+def _github_contents_url(repo: str, clean_path: str) -> str:
+    encoded_path = urllib.parse.quote(clean_path, safe="/")
+    return f"https://api.github.com/repos/{repo}/contents/{encoded_path}"
+
+
+def _github_headers(token: str) -> dict[str, str]:
+    return {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "Content-Type": "application/json",
+        "User-Agent": "Himyagiri-Admin-Sync",
+    }
+
+
 def _commit_file_to_github(rel_path: str, content: str | bytes, commit_message: str) -> tuple[bool, str]:
     token = (os.getenv("GITHUB_TOKEN") or "").strip()
     repo = (os.getenv("GITHUB_REPO") or "").strip()
@@ -189,17 +205,11 @@ def _commit_file_to_github(rel_path: str, content: str | bytes, commit_message: 
         return False, "GITHUB_TOKEN or GITHUB_REPO not set; saved locally only."
     raw_bytes = content.encode("utf-8") if isinstance(content, str) else content
     clean_path = rel_path.lstrip("/")
-    api_url = f"https://api.github.com/repos/{repo}/contents/{clean_path}"
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Content-Type": "application/json",
-        "User-Agent": "Himyagiri-Admin-Sync",
-    }
+    api_url = _github_contents_url(repo, clean_path)
+    headers = _github_headers(token)
     sha = None
     try:
-        req = urllib.request.Request(f"{api_url}?ref={branch}", headers=headers, method="GET")
+        req = urllib.request.Request(f"{api_url}?ref={urllib.parse.quote(branch)}", headers=headers, method="GET")
         with urllib.request.urlopen(req, timeout=10) as resp:
             existing_data = json.loads(resp.read().decode("utf-8"))
             sha = existing_data.get("sha")
@@ -226,6 +236,46 @@ def _commit_file_to_github(rel_path: str, content: str | bytes, commit_message: 
             return False, f"Unexpected GitHub status: {resp.status}"
     except Exception as exc:
         return False, f"GitHub commit error: {exc}"
+
+
+def _delete_file_from_github(rel_path: str, commit_message: str) -> tuple[bool, str]:
+    token = (os.getenv("GITHUB_TOKEN") or "").strip()
+    repo = (os.getenv("GITHUB_REPO") or "").strip()
+    branch = (os.getenv("GITHUB_BRANCH") or "main").strip()
+    if not token or not repo:
+        return False, "GITHUB_TOKEN or GITHUB_REPO not set; deleted locally only."
+    clean_path = rel_path.lstrip("/")
+    api_url = _github_contents_url(repo, clean_path)
+    headers = _github_headers(token)
+    try:
+        req = urllib.request.Request(f"{api_url}?ref={urllib.parse.quote(branch)}", headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            existing_data = json.loads(resp.read().decode("utf-8"))
+            sha = existing_data.get("sha")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return True, f"{clean_path} not present on GitHub ({branch})."
+        return False, f"GitHub lookup failed ({e.code}): {e.reason}"
+    if not sha:
+        return False, f"Could not determine file SHA for {clean_path}."
+    payload = {
+        "message": commit_message,
+        "sha": sha,
+        "branch": branch,
+    }
+    try:
+        del_req = urllib.request.Request(
+            api_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="DELETE",
+        )
+        with urllib.request.urlopen(del_req, timeout=15) as resp:
+            if resp.status in (200, 201):
+                return True, f"Deleted {clean_path} from GitHub ({branch})."
+            return False, f"Unexpected GitHub delete status: {resp.status}"
+    except Exception as exc:
+        return False, f"GitHub delete error: {exc}"
 
 
 def _resolve_photo(file_storage, manual_url: str, title: str, region: str, category_type: str) -> str:
@@ -518,6 +568,12 @@ def save_hero_slider():
         if clear_flag:
             if dest.exists():
                 dest.unlink()
+            gh_ok, gh_msg = _delete_file_from_github(
+                rel_path,
+                f"Clear home hero slider {slide_name}",
+            )
+            if not gh_ok:
+                current_app.logger.warning(gh_msg)
             continue
         if uploaded and uploaded.filename:
             ext = Path(uploaded.filename).suffix.lower()
