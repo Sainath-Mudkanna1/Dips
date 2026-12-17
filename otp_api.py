@@ -1,10 +1,13 @@
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
 import smtplib
 import time
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 
 from flask import Blueprint, current_app, jsonify, request
@@ -61,20 +64,62 @@ def hash_otp(identifier: str, code: str) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def deliver_email_otp(email: str, phone: str, code: str, purpose: str) -> bool:
+def _send_via_brevo(to_email: str, phone: str, code: str, purpose: str, brand: str) -> bool:
+    api_key = (os.getenv("BREVO_API_KEY") or "").strip()
+    sender_email = (os.getenv("OTP_SENDER_EMAIL") or os.getenv("SMTP_USER") or "").strip()
+    sender_name = (os.getenv("OTP_SENDER_NAME") or brand).strip()
+    if not (api_key and sender_email and to_email):
+        return False
+
+    payload = {
+        "sender": {"name": sender_name, "email": sender_email},
+        "to": [{"email": to_email}],
+        "replyTo": {"email": sender_email},
+        "subject": f"{brand} — Your Verification OTP ({code})",
+        "textContent": (
+            f"Hello,\n\n"
+            f"Your one-time password (OTP) for {brand} ({purpose}) is: {code}\n"
+            f"Mobile number recorded: {phone or 'N/A'}\n\n"
+            f"This code expires in {OTP_TTL_SECONDS // 60} minutes.\n"
+            f"If you did not request this code, you can safely ignore this email."
+        ),
+    }
+
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": api_key,
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return 200 <= resp.status < 300
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        current_app.logger.error("Brevo OTP API failed (%s): %s", exc.code, body)
+        return False
+    except Exception:
+        current_app.logger.exception("Brevo OTP request failed")
+        return False
+
+
+def _send_via_smtp(to_email: str, phone: str, code: str, purpose: str, brand: str) -> bool:
     smtp_host = (os.getenv("SMTP_HOST") or "smtp.gmail.com").strip()
     smtp_port = int(os.getenv("SMTP_PORT", "587"))
     smtp_user = (os.getenv("SMTP_USER") or "").strip()
     smtp_pass = (os.getenv("SMTP_PASS") or "").replace(" ", "").strip()
 
-    if not (smtp_host and smtp_user and smtp_pass and email):
+    if not (smtp_host and smtp_user and smtp_pass and to_email):
         return False
 
-    brand = current_app.config.get("BRAND_NAME", "Himyagiri Ventures")
     msg = EmailMessage()
     msg["Subject"] = f"{brand} — Your Verification OTP ({code})"
     msg["From"] = f"{brand} <{smtp_user}>"
-    msg["To"] = email
+    msg["To"] = to_email
     msg["Reply-To"] = smtp_user
     msg.set_content(
         f"Hello,\n\n"
@@ -90,6 +135,13 @@ def deliver_email_otp(email: str, phone: str, code: str, purpose: str) -> bool:
         server.login(smtp_user, smtp_pass)
         server.send_message(msg)
     return True
+
+
+def deliver_email_otp(email: str, phone: str, code: str, purpose: str) -> bool:
+    brand = current_app.config.get("BRAND_NAME", "Himyagiri Ventures")
+    if (os.getenv("BREVO_API_KEY") or "").strip():
+        return _send_via_brevo(email, phone, code, purpose, brand)
+    return _send_via_smtp(email, phone, code, purpose, brand)
 
 
 def verify_email_otp_challenge(email: str, code: str, purpose: str) -> tuple[bool, str]:
@@ -180,13 +232,13 @@ def api_send_otp():
     delivered = False
     try:
         delivered = deliver_email_otp(email, phone, code, purpose)
-    except Exception as exc:
+    except Exception:
         current_app.logger.exception("Email OTP delivery failed")
 
     dev_mode = os.getenv("OTP_DEV_MODE", "0") == "1"
     if not delivered and not dev_mode:
         return jsonify({
-            "error": "Email OTP failed to send. Verify SMTP_USER and your Gmail App Password in SMTP_PASS."
+            "error": "Email OTP failed to send. Set BREVO_API_KEY + OTP_SENDER_EMAIL (recommended on Render), or verify SMTP_USER and your Gmail App Password in SMTP_PASS."
         }), 503
 
     res = {
