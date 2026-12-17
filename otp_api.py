@@ -181,7 +181,7 @@ def api_send_otp():
     try:
         delivered = deliver_email_otp(email, phone, code, purpose)
     except Exception as exc:
-        current_app.logger.warning("Email OTP delivery failed: %s", exc)
+        current_app.logger.exception("Email OTP delivery failed")
 
     dev_mode = os.getenv("OTP_DEV_MODE", "0") == "1"
     if not delivered and not dev_mode:
