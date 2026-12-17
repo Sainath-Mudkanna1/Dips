@@ -24,6 +24,15 @@ _LOCKOUT_SECONDS = 300
 ALLOWED_EDITABLE_EXTS = {".html", ".css", ".js", ".py", ".txt", ".json", ".md"}
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 
+HERO_SLIDER_DIR_REL = "static/images/hero"
+HERO_SLIDE_NAMES = [
+    "slide (1).png",
+    "slide (2).png",
+    "slide (3).png",
+    "slide (4).png",
+    "slide (5).png",
+]
+
 DEFAULT_TRIP_PHOTOS = [
     "/static/images/hero/slide%20(1).png",
     "/static/images/hero/slide%20(3).png",
@@ -247,9 +256,10 @@ def _resolve_photo(file_storage, manual_url: str, title: str, region: str, categ
     return _auto_pick_photo(title, region, category_type)
 
 
-def _collect_trek_gallery(files_list, manual_urls_text: str, primary_photo: str) -> str:
+def _collect_trek_gallery(files_list, manual_urls_text: str, primary_photo: str, include_primary: bool = True) -> str:
     urls: list[str] = []
-    for u in ([primary_photo] + (manual_urls_text or "").splitlines()):
+    seed_list = ([primary_photo] if include_primary else []) + (manual_urls_text or "").splitlines()
+    for u in seed_list:
         cleaned = (u or "").strip()
         if cleaned and cleaned not in urls:
             urls.append(cleaned)
@@ -312,44 +322,84 @@ def _parse_ai_blocks(raw_text: str, fallback_file: str) -> tuple[str, list[dict]
     }]
 
 
-def _generate_with_gemini(prompt: str) -> str:
-    gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
-    if not gemini_key:
-        raise RuntimeError("Neither OPENAI_API_KEY succeeded nor GEMINI_API_KEY / GOOGLE_API_KEY is set.")
+def _candidate_gemini_models() -> list[str]:
+    env_models = (os.getenv("GEMINI_MODELS") or "").strip()
+    configured = [m.strip() for m in env_models.split(",") if m.strip()]
+    primary = (os.getenv("GEMINI_MODEL") or "").strip()
+    defaults = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+    ]
+    ordered: list[str] = []
+    for m in ([primary] + configured + defaults):
+        if m and m not in ordered:
+            ordered.append(m)
+    return ordered
 
-    primary_model = (os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
-    candidate_models = []
-    for m in (primary_model, "gemini-3.5-flash-lite", "gemini-3.8-flash"):
-        if m and m not in candidate_models:
-            candidate_models.append(m)
 
-    client = genai.Client(api_key=gemini_key)
-    last_exc = None
-    try:
-        for model_name in candidate_models:
-            for attempt in range(2):
+def _generate_with_multi_models(prompt: str) -> tuple[str, str]:
+    errors: list[str] = []
+
+    openai_key = (os.getenv("OPENAI_API_KEY") or "").strip()
+    if openai_key:
+        oai_models = [
+            m.strip()
+            for m in ((os.getenv("OPENAI_MODELS") or os.getenv("OPENAI_MODEL") or "gpt-4o-mini").split(","))
+            if m.strip()
+        ]
+        try:
+            client = OpenAI(api_key=openai_key)
+            for oai_model in oai_models:
                 try:
-                    response = client.models.generate_content(
-                        model=model_name,
-                        contents=prompt,
-                    )
-                    text = _strip_code_fences(getattr(response, "text", "") or "")
+                    response = client.responses.create(model=oai_model, input=prompt)
+                    text = _strip_code_fences(getattr(response, "output_text", "") or "")
                     if text:
-                        return text
+                        return text, f"openai:{oai_model}"
+                    errors.append(f"openai:{oai_model} returned empty output")
                 except Exception as exc:
-                    last_exc = exc
-                    err_str = str(exc)
-                    is_transient = any(code in err_str for code in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED"))
-                    current_app.logger.warning(
-                        "Gemini model %s (attempt %d) failed: %s", model_name, attempt + 1, exc
-                    )
-                    if is_transient and attempt == 0:
-                        time.sleep(1.5)
-                        continue
-                    break
-        raise RuntimeError(f"All Gemini fallback models failed: {last_exc}")
-    finally:
-        client.close()
+                    errors.append(f"openai:{oai_model} -> {exc}")
+                    current_app.logger.warning("OpenAI model %s failed: %s", oai_model, exc)
+        except Exception as exc:
+            errors.append(f"openai-client -> {exc}")
+
+    gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    if gemini_key:
+        client = genai.Client(api_key=gemini_key)
+        try:
+            for model_name in _candidate_gemini_models():
+                for attempt in range(2):
+                    try:
+                        response = client.models.generate_content(
+                            model=model_name,
+                            contents=prompt,
+                        )
+                        text = _strip_code_fences(getattr(response, "text", "") or "")
+                        if text:
+                            return text, f"gemini:{model_name}"
+                        errors.append(f"gemini:{model_name} returned empty output")
+                        break
+                    except Exception as exc:
+                        err_str = str(exc)
+                        is_transient = any(
+                            code in err_str
+                            for code in ("503", "429", "500", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED")
+                        )
+                        current_app.logger.warning(
+                            "Gemini model %s (attempt %d) failed: %s", model_name, attempt + 1, exc
+                        )
+                        if is_transient and attempt == 0:
+                            time.sleep(1.2)
+                            continue
+                        errors.append(f"gemini:{model_name} -> {exc}")
+                        break
+        finally:
+            client.close()
+    else:
+        errors.append("GEMINI_API_KEY / GOOGLE_API_KEY not set")
+
+    raise RuntimeError("All configured AI models failed: " + " | ".join(errors[-5:]))
 
 
 @admin_bp.route("/admin", methods=["GET", "POST"])
@@ -456,6 +506,56 @@ def admin_dashboard():
     )
 
 
+# --- HOME PAGE HERO SLIDER UPLOAD & MANAGE ---
+@admin_bp.route("/admin/hero-slider/save", methods=["POST"])
+def save_hero_slider():
+    require_admin()
+    hero_dir = _project_root() / HERO_SLIDER_DIR_REL
+    hero_dir.mkdir(parents=True, exist_ok=True)
+
+    for idx, slide_name in enumerate(HERO_SLIDE_NAMES, start=1):
+        clear_flag = request.form.get(f"clear_slide_{idx}") == "1"
+        uploaded = request.files.get(f"slide_file_{idx}")
+        manual_url = (request.form.get(f"slide_url_{idx}") or "").strip()
+        dest = hero_dir / slide_name
+        rel_path = f"{HERO_SLIDER_DIR_REL}/{slide_name}"
+
+        if clear_flag:
+            if dest.exists():
+                dest.unlink()
+            continue
+
+        if uploaded and uploaded.filename:
+            ext = Path(uploaded.filename).suffix.lower()
+            if ext in ALLOWED_IMAGE_EXTS:
+                uploaded.save(dest)
+                gh_ok, gh_msg = _commit_file_to_github(
+                    rel_path,
+                    dest.read_bytes(),
+                    f"Update home hero slider {slide_name}",
+                )
+                if not gh_ok:
+                    current_app.logger.warning(gh_msg)
+        elif manual_url.startswith("/static/"):
+            src_rel = manual_url.lstrip("/").split("?")[0]
+            try:
+                src_path = _safe_target_file(src_rel)
+                if src_path.exists() and src_path.suffix.lower() in ALLOWED_IMAGE_EXTS:
+                    raw_bytes = src_path.read_bytes()
+                    dest.write_bytes(raw_bytes)
+                    gh_ok, gh_msg = _commit_file_to_github(
+                        rel_path,
+                        raw_bytes,
+                        f"Set home hero slider {slide_name} from {src_rel}",
+                    )
+                    if not gh_ok:
+                        current_app.logger.warning(gh_msg)
+            except ValueError:
+                pass
+
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
 # --- DIRECT FILE EDITOR ---
 @admin_bp.route("/admin/file/save", methods=["POST"])
 def save_project_file():
@@ -493,6 +593,7 @@ def add_trek():
         request.files.getlist("photos"),
         request.form.get("gallery_urls", ""),
         photo_url,
+        include_primary=True,
     )
     t = Trek(
         title=title,
@@ -541,11 +642,17 @@ def edit_trek(trek_id):
     elif not getattr(t, "image_url", None):
         t.image_url = _auto_pick_photo(title, region, category_type)
 
-    t.gallery_images = _collect_trek_gallery(
-        request.files.getlist("photos"),
-        request.form.get("gallery_urls", ""),
-        t.image_url or "",
-    )
+    if request.form.get("clear_gallery") == "1":
+        t.gallery_images = ""
+    else:
+        raw_gallery_text = request.form.get("gallery_urls", "")
+        has_existing_gallery = bool((t.gallery_images or "").strip())
+        t.gallery_images = _collect_trek_gallery(
+            request.files.getlist("photos"),
+            raw_gallery_text,
+            t.image_url or "",
+            include_primary=not has_existing_gallery,
+        )
 
     db.session.commit()
     return redirect(url_for("admin_bp.admin_dashboard"))
@@ -640,7 +747,7 @@ def delete_review(review_id):
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
-# --- MULTI-BLOCK AI STUDIO (OPENAI WITH AUTOMATIC GEMINI FALLBACK) ---
+# --- MULTI-BLOCK AI STUDIO (MULTI-MODEL FALLBACK) ---
 @admin_bp.route("/admin/ai/code", methods=["POST"])
 def admin_ai_generate_code():
     auth_err = _verify_admin_json_request()
@@ -668,27 +775,11 @@ def admin_ai_generate_code():
         '"blocks":[{"target_file":"templates/index.html","reason":"why this file/section needs change","mode":"replace_file","code":"..."}]}'
     )
 
-    openai_key = (os.getenv("OPENAI_API_KEY") or "").strip()
-    provider = "gemini"
-    raw_out = ""
-
-    if openai_key:
-        try:
-            client = OpenAI(api_key=openai_key)
-            model_name = (os.getenv("OPENAI_MODEL") or "gpt-4o-mini").strip()
-            response = client.responses.create(model=model_name, input=prompt)
-            raw_out = getattr(response, "output_text", "") or ""
-            provider = "openai"
-        except Exception as oai_exc:
-            current_app.logger.warning("OpenAI code generation failed; falling back to Gemini: %s", oai_exc)
-
-    if not raw_out.strip():
-        try:
-            raw_out = _generate_with_gemini(prompt)
-            provider = "gemini"
-        except Exception as gem_exc:
-            current_app.logger.exception("Gemini fallback code generation failed")
-            return jsonify({"error": f"AI generation failed: {gem_exc}"}), 500
+    try:
+        raw_out, provider = _generate_with_multi_models(prompt)
+    except Exception as ai_exc:
+        current_app.logger.exception("All AI models failed during code generation")
+        return jsonify({"error": f"AI generation failed: {ai_exc}"}), 500
 
     summary, blocks = _parse_ai_blocks(raw_out, hint_file or "templates/index.html")
     return jsonify({

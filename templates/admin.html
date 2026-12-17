@@ -35,7 +35,10 @@ nav a:hover { color:var(--accent); }
 .stat-box small { color:var(--muted); font-size:12px; display:block; }
 .stat-box strong { font-size:22px; font-weight:600; }
 .form-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-.form-grid .full { grid-column:1 / -1; }
+.hero-slides-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; }
+.slide-slot-card { border:1px solid var(--line); border-radius:6px; padding:10px; background:#fff; }
+.slide-slot-card img { width:100%; height:84px; object-fit:cover; border-radius:4px; margin-bottom:8px; background:var(--surface-alt); display:block; }
+.form-grid .full, .hero-slides-grid .full { grid-column:1 / -1; }
 .edit-inline-form { margin-top:10px; background:var(--surface-alt); padding:12px; border-radius:6px; border:1px solid var(--line); }
 label { display:block; font-size:12px; font-weight:500; margin-bottom:4px; color:var(--muted); }
 input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:#fff; color:var(--ink); }
@@ -57,7 +60,7 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
 .ai-message-card { background:var(--surface-alt); }
 .ai-block-top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
 .ai-block-controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-@media (max-width:900px) { .stats-grid, .form-grid { grid-template-columns:1fr; } }
+@media (max-width:900px) { .stats-grid, .form-grid, .hero-slides-grid { grid-template-columns:1fr; } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,7 +72,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
 </style>
 </head>
 <body>
-
 <header>
     <a href="/" class="logo">
         <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;">
@@ -82,7 +84,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
         <a href="/my-bookings">My Bookings</a>
     </nav>
 </header>
-
 {% if not authed %}
 <div class="wrap">
     <div class="login-card">
@@ -119,7 +120,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
             </form>
         </div>
     </div>
-
     <div class="cat-tabs">
         <button type="button" class="tab-btn active" onclick="showTab('overview', this)">1. Overview &amp; Routes</button>
         <button type="button" class="tab-btn" onclick="showTab('treks', this)">2. Treks &amp; Trips ({{ treks|length }})</button>
@@ -129,7 +129,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
         <button type="button" class="tab-btn" onclick="showTab('ai-studio', this)">6. Multi-Block AI Studio</button>
         <button type="button" class="tab-btn" onclick="showTab('file-editor', this)">7. Direct File Editor</button>
     </div>
-
     <section id="tab-overview" class="cat-section active">
         <div class="card">
             <h2>Live Database &amp; System Status</h2>
@@ -149,7 +148,31 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 <tr><td>GitHub Auto-Sync</td><td>{{ "Enabled" if info.github_sync_configured else "Off (set GITHUB_TOKEN & GITHUB_REPO)" }}</td></tr>
             </table>
         </div>
-
+        <div class="card">
+            <h2>Home Page Hero Slider (5 Main Slides)</h2>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:14px;">
+                Upload or replace the 5 main hero images on the home page (<code>static/images/hero/slide (1).png</code> – <code>slide (5).png</code>) or clear a slide.
+            </p>
+            <form method="post" action="/admin/hero-slider/save" enctype="multipart/form-data" class="hero-slides-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% for n in range(1, 6) %}
+                <div class="slide-slot-card">
+                    <label>Slide {{ n }}</label>
+                    <img src="{{ url_for('static', filename='images/hero/slide (' ~ n ~ ').png') }}"
+                         alt="Slide {{ n }}"
+                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=500';">
+                    <input type="file" name="slide_file_{{ n }}" accept="image/*" style="margin-bottom:6px;">
+                    <input type="text" name="slide_url_{{ n }}" placeholder="Paste /static/... path" style="margin-bottom:6px;">
+                    <label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--danger);cursor:pointer;">
+                        <input type="checkbox" name="clear_slide_{{ n }}" value="1" style="width:auto;"> Clear slide {{ n }}
+                    </label>
+                </div>
+                {% endfor %}
+                <div class="full">
+                    <button type="submit" class="btn-orange">Save Home Hero Slider</button>
+                </div>
+            </form>
+        </div>
         <div class="card">
             <h2>Registered Application Routes</h2>
             <table>
@@ -160,7 +183,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
             </table>
         </div>
     </section>
-
     <section id="tab-treks" class="cat-section">
         <div class="card">
             <h2>Add New Trek or Trip</h2>
@@ -190,14 +212,13 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 <div><label>Primary Photo (Auto-picked if blank)</label><input type="file" name="photo" accept="image/*"></div>
                 <div><label>Or Primary Image URL (Optional)</label><input name="image_url" placeholder="https://... or /static/..."></div>
                 <div><label>Slider Gallery Photos (Select Multiple)</label><input type="file" name="photos" accept="image/*" multiple></div>
-                <div class="full"><label>Extra Slider Image URLs (One per line, optional)</label><textarea name="gallery_urls" rows="2" placeholder="https://...&#10;/static/images/..."></textarea></div>
+                <div class="full"><label>Paste Slider Image URLs (One per line, optional)</label><textarea name="gallery_urls" rows="2" placeholder="https://...&#10;/static/images/..."></textarea></div>
                 <div class="full"><label>Short Summary</label><input name="summary" required placeholder="Brief description shown on cards"></div>
                 <div class="full"><label>Day-by-Day Itinerary</label><textarea name="itinerary" rows="3" placeholder="Day 1: ...&#10;Day 2: ..."></textarea></div>
                 <div class="full"><label>Inclusions</label><input name="inclusions" placeholder="Stay, meals, guide/lead, safety gear"></div>
                 <div class="full"><button type="submit" class="btn-orange">Add Trek / Trip</button></div>
             </form>
         </div>
-
         <div class="card">
             <h2>Manage &amp; Edit Existing Treks &amp; Trips</h2>
             <table>
@@ -208,7 +229,10 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                         <td>#{{ t.id }}</td>
                         <td>
                             {% if t.image_url %}
-                            <img src="{{ t.image_url }}" alt="{{ t.title }}" style="width:72px;height:48px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;">
+                            <img src="{{ t.image_url }}"
+                                 alt="{{ t.title }}"
+                                 onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=500';"
+                                 style="width:72px;height:48px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;">
                             {% endif %}
                             <strong>{{ t.title }}</strong><br><small style="color:var(--muted);">{{ t.summary }}</small>
                         </td>
@@ -240,7 +264,13 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                                     <div><label>Upload New Primary Photo</label><input type="file" name="photo" accept="image/*"></div>
                                     <div><label>Or Primary Image URL</label><input name="image_url" value="{{ t.image_url or '' }}" placeholder="Leave blank for auto photo"></div>
                                     <div><label>Add Slider Photos (Multiple)</label><input type="file" name="photos" accept="image/*" multiple></div>
-                                    <div class="full"><label>Slider Gallery URLs (One per line)</label><textarea name="gallery_urls" rows="2">{{ t.gallery_images or '' }}</textarea></div>
+                                    <div class="full">
+                                        <label>Paste / Edit Slider Gallery URLs (One per line)</label>
+                                        <textarea name="gallery_urls" rows="3" placeholder="https://...&#10;/static/images/...">{{ t.gallery_images or '' }}</textarea>
+                                        <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;color:var(--danger);cursor:pointer;">
+                                            <input type="checkbox" name="clear_gallery" value="1" style="width:auto;"> Clear all slider gallery URLs for this item
+                                        </label>
+                                    </div>
                                     <div class="full"><label>Summary</label><input name="summary" value="{{ t.summary }}" required></div>
                                     <div class="full"><label>Itinerary</label><textarea name="itinerary" rows="2">{{ t.itinerary or '' }}</textarea></div>
                                     <div class="full"><label>Inclusions</label><input name="inclusions" value="{{ t.inclusions or '' }}"></div>
@@ -254,7 +284,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
             </table>
         </div>
     </section>
-
     <section id="tab-batches" class="cat-section">
         <div class="card">
             <h2>Add Departure Batch</h2>
@@ -273,7 +302,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 <div class="full"><button type="submit" class="btn-orange">Add Batch</button></div>
             </form>
         </div>
-
         <div class="card">
             <h2>Scheduled Batches (Edit Seats / Date)</h2>
             <table>
@@ -303,7 +331,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
             </table>
         </div>
     </section>
-
     <section id="tab-bookings" class="cat-section">
         <div class="card">
             <h2>All Bookings</h2>
@@ -340,7 +367,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
             </table>
         </div>
     </section>
-
     <section id="tab-reviews" class="cat-section">
         <div class="card">
             <h2>Add Featured Review</h2>
@@ -369,7 +395,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 <div class="full"><button type="submit" class="btn-orange">Publish Review</button></div>
             </form>
         </div>
-
         <div class="card">
             <h2>Manage Reviews</h2>
             <table>
@@ -393,7 +418,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
             </table>
         </div>
     </section>
-
     <section id="tab-ai-studio" class="cat-section">
         <div class="card">
             <h2>Multi-Block AI Code Studio</h2>
@@ -420,7 +444,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
             <div id="ai-blocks-container"></div>
         </div>
     </section>
-
     <section id="tab-file-editor" class="cat-section">
         <div class="card">
             <h2>Direct Source File Editor</h2>
@@ -444,7 +467,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
     </section>
 </div>
 {% endif %}
-
 <script id="editable-files-data" type="application/json">{{ (editable_files or []) | tojson }}</script>
 <script>
 const EDITABLE_FILES = (() => {
@@ -457,18 +479,15 @@ const EDITABLE_FILES = (() => {
         return [];
     }
 })();
-
 function getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
 }
-
 function showTab(name, btn) {
     document.querySelectorAll(".cat-section").forEach(s => s.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     document.getElementById("tab-" + name).classList.add("active");
     btn.classList.add("active");
 }
-
 function escapeHtmlAttr(str) {
     return String(str || "")
         .replace(/&/g, "&amp;")
@@ -476,7 +495,6 @@ function escapeHtmlAttr(str) {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
 }
-
 function renderAiMessageCard(messageText, providerLabel) {
     const container = document.getElementById("ai-blocks-container");
     const msgCard = document.createElement("div");
@@ -490,17 +508,14 @@ function renderAiMessageCard(messageText, providerLabel) {
     `;
     container.appendChild(msgCard);
 }
-
 function renderAiBlockCard(block) {
     const container = document.getElementById("ai-blocks-container");
     const applyAllBtn = document.getElementById("btn-apply-all-blocks");
     const card = document.createElement("div");
     card.className = "ai-block-card";
-
     const optionsHtml = EDITABLE_FILES.map(f =>
         `<option value="${escapeHtmlAttr(f)}" ${f === block.target_file ? "selected" : ""}>${escapeHtmlAttr(f)}</option>`
     ).join("");
-
     card.innerHTML = `
         <div class="ai-block-top">
             <div>
@@ -519,16 +534,13 @@ function renderAiBlockCard(block) {
         </div>
         <textarea class="code-area ai-blk-code" rows="12" placeholder="Edit or paste code freely..."></textarea>
     `;
-
     card.querySelector(".ai-blk-code").value = block.code || "";
     card.querySelector(".ai-blk-apply-btn").addEventListener("click", () => {
         applyAiBlocks([collectAiBlock(card)]);
     });
-
     container.appendChild(card);
     if (applyAllBtn) applyAllBtn.style.display = "inline-block";
 }
-
 function collectAiBlock(card) {
     return {
         target_file: card.querySelector(".ai-blk-file").value,
@@ -536,7 +548,6 @@ function collectAiBlock(card) {
         code: card.querySelector(".ai-blk-code").value
     };
 }
-
 function addCustomAiBlock() {
     const container = document.getElementById("ai-blocks-container");
     if (!container.querySelector(".ai-message-card")) {
@@ -549,7 +560,6 @@ function addCustomAiBlock() {
         code: ""
     });
 }
-
 async function generateAiCode() {
     const instruction = document.getElementById("ai-ask-input").value.trim();
     const target_file = document.getElementById("ai-target-file").value;
@@ -557,17 +567,14 @@ async function generateAiCode() {
     const applyStatusEl = document.getElementById("ai-apply-status");
     const container = document.getElementById("ai-blocks-container");
     const applyAllBtn = document.getElementById("btn-apply-all-blocks");
-
     if (!instruction) {
         statusEl.textContent = "Enter what you want to change first.";
         return;
     }
-
     applyStatusEl.textContent = "";
     statusEl.textContent = "Generating AI message and code blocks...";
     container.innerHTML = "";
     if (applyAllBtn) applyAllBtn.style.display = "none";
-
     try {
         const res = await fetch("/admin/ai/code", {
             method: "POST",
@@ -577,7 +584,6 @@ async function generateAiCode() {
             },
             body: JSON.stringify({ instruction, target_file })
         });
-
         const rawText = await res.text();
         let data = null;
         try {
@@ -591,22 +597,18 @@ async function generateAiCode() {
             statusEl.textContent = "Could not parse JSON response.";
             return;
         }
-
         if (!res.ok) {
             renderAiMessageCard(data.error || `Request failed with HTTP ${res.status}.`, "Error");
             statusEl.textContent = "Error: " + (data.error || `HTTP ${res.status}`);
             return;
         }
-
         renderAiMessageCard(
             data.summary || data.message || "Change blocks generated below.",
             data.provider || "AI"
         );
-
         const blocks = Array.isArray(data.blocks) && data.blocks.length
             ? data.blocks
             : [{ target_file: data.target_file || "templates/index.html", reason: "Generated block", mode: "replace_file", code: data.code || "" }];
-
         blocks.forEach(renderAiBlockCard);
         statusEl.textContent = `Generated ${blocks.length} code block(s).`;
     } catch (e) {
@@ -614,7 +616,6 @@ async function generateAiCode() {
         statusEl.textContent = "Failed: " + e.message;
     }
 }
-
 async function applyAiBlocks(blocks) {
     const applyStatusEl = document.getElementById("ai-apply-status");
     const validBlocks = (blocks || []).filter(b => b && b.code && b.code.trim());
@@ -622,7 +623,6 @@ async function applyAiBlocks(blocks) {
         applyStatusEl.textContent = "Add or paste code in at least one block before applying.";
         return;
     }
-
     applyStatusEl.textContent = "Applying selected block(s)...";
     try {
         const res = await fetch("/admin/ai/apply", {
@@ -633,7 +633,6 @@ async function applyAiBlocks(blocks) {
             },
             body: JSON.stringify({ blocks: validBlocks })
         });
-
         const rawText = await res.text();
         let data = null;
         try {
@@ -643,7 +642,6 @@ async function applyAiBlocks(blocks) {
             applyStatusEl.textContent = `Non-JSON response (HTTP ${res.status}): ${plain}`;
             return;
         }
-
         if (!res.ok) {
             applyStatusEl.textContent = "Error: " + (data.error || `HTTP ${res.status}`);
             return;
@@ -653,7 +651,6 @@ async function applyAiBlocks(blocks) {
         applyStatusEl.textContent = "Failed: " + e.message;
     }
 }
-
 async function applyAllAiBlocks() {
     const cards = Array.from(document.querySelectorAll("#ai-blocks-container .ai-block-card:not(.ai-message-card)"));
     await applyAiBlocks(cards.map(collectAiBlock));

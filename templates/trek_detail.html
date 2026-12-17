@@ -7,323 +7,61 @@
 <title>{{ trek.title }} | {{ brand or "Himyagiri Ventures" }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
 <style>
-*, *::before, *::after {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
-}
-
-body {
-    background: #f8faf9;
-    color: #0f2537;
-}
-
-header {
-    background: #ffffff;
-    padding: 16px 7%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    box-shadow: 0 2px 12px rgba(15, 37, 55, 0.08);
-    gap: 16px;
-}
-
-.logo {
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: #0f2537;
-}
-
-.hv-brand-wrap {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: flex-start;
-    line-height: 1.05;
-}
-
-.hv-brand-main {
-    font-family: "Playfair Display", Georgia, serif;
-    font-weight: 800;
-    font-size: 22px;
-    color: #0f2537;
-}
-
-.hv-brand-sub {
-    font-family: "Montserrat", Arial, sans-serif;
-    font-weight: 700;
-    font-size: 10px;
-    letter-spacing: 0.28em;
-    text-transform: uppercase;
-    color: #c98224;
-    margin-top: 2px;
-}
-
-nav {
-    display: flex;
-    gap: 20px;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-nav a {
-    text-decoration: none;
-    color: #1f3547;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-nav a:hover {
-    color: #c98224;
-}
-
-.btn-orange {
-    background: #c98224;
-    color: #ffffff !important;
-    padding: 10px 18px;
-    border-radius: 25px;
-    text-decoration: none;
-    font-weight: bold;
-    font-size: 14px;
-    border: none;
-    cursor: pointer;
-}
-
-.btn-orange:hover {
-    background: #ab6b16;
-}
-
-.btn-secondary {
-    background: #0f2537;
-    color: #ffffff;
-    padding: 9px 14px;
-    border-radius: 8px;
-    font-weight: bold;
-    font-size: 13px;
-    border: none;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.banner {
-    background:
-    linear-gradient(rgba(15, 37, 55, 0.72), rgba(15, 37, 55, 0.86)),
-    url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1800")
-    center/cover no-repeat;
-    color: #ffffff;
-    padding: 56px 7%;
-}
-
-.banner-inner {
-    max-width: 1160px;
-    margin: 0 auto;
-}
-
-.eyebrow {
-    color: #f3b85b;
-    font-size: 12px;
-    font-weight: bold;
-    letter-spacing: 2.5px;
-    text-transform: uppercase;
-    margin-bottom: 10px;
-    display: block;
-}
-
-.banner h1 {
-    font-size: clamp(30px, 4.5vw, 48px);
-    margin-bottom: 12px;
-}
-
-.banner p {
-    max-width: 720px;
-    color: #e2ebf2;
-    line-height: 1.7;
-    font-size: 16px;
-}
-
-.facts-strip {
-    max-width: 1160px;
-    margin: -24px auto 0;
-    padding: 0 7%;
-    position: relative;
-    z-index: 10;
-}
-
-.facts-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    background: #ffffff;
-    padding: 20px;
-    border-radius: 14px;
-    box-shadow: 0 8px 24px rgba(15, 37, 55, 0.10);
-}
-
-.fact-item small {
-    display: block;
-    color: #607382;
-    font-size: 12px;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-}
-
-.fact-item strong {
-    font-size: 17px;
-    color: #0f2537;
-}
-
-.main-grid {
-    max-width: 1160px;
-    margin: 34px auto 60px;
-    padding: 0 7%;
-    display: grid;
-    grid-template-columns: 1.6fr 1fr;
-    gap: 28px;
-    align-items: start;
-}
-
-.panel {
-    background: #ffffff;
-    border-radius: 14px;
-    padding: 24px;
-    box-shadow: 0 5px 20px rgba(15, 37, 55, 0.06);
-    margin-bottom: 22px;
-}
-
-.panel h2 {
-    font-size: 22px;
-    margin-bottom: 14px;
-    color: #0f2537;
-}
-
-.day-list {
-    list-style: none;
-    display: grid;
-    gap: 10px;
-}
-
-.day-list li {
-    padding: 10px 14px;
-    background: #f8faf9;
-    border-left: 3px solid #c98224;
-    border-radius: 6px;
-    line-height: 1.6;
-    font-size: 14px;
-    color: #2b3f4e;
-}
-
-.itinerary-box {
-    white-space: pre-line;
-    line-height: 1.75;
-    color: #2b3f4e;
-    font-size: 14px;
-}
-
-.booking-card {
-    background: #ffffff;
-    border-radius: 14px;
-    padding: 24px;
-    box-shadow: 0 8px 24px rgba(15, 37, 55, 0.09);
-    border-top: 4px solid #c98224;
-    position: sticky;
-    top: 86px;
-}
-
-.price-big {
-    font-size: 28px;
-    font-weight: bold;
-    color: #a86512;
-    margin: 8px 0 16px;
-}
-
-.booking-card form {
-    display: grid;
-    gap: 12px;
-}
-
-.booking-card label {
-    font-size: 13px;
-    font-weight: bold;
-    color: #1f3547;
-    display: block;
-    margin-bottom: 4px;
-}
-
-.booking-card input,
-.booking-card select {
-    width: 100%;
-    padding: 11px 13px;
-    border: 1px solid #d2dde7;
-    border-radius: 8px;
-    font-size: 14px;
-    color: #0f2537;
-    background: #ffffff;
-}
-
-.phone-otp-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
-
-.otp-status {
-    font-size: 12.5px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: #f1f5f8;
-    color: #1f3547;
-}
-
-.otp-error {
-    font-size: 13px;
-    padding: 9px 12px;
-    border-radius: 8px;
-    background: #fdecec;
-    color: #a12323;
-    margin-bottom: 10px;
-}
-
-.batch-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 0;
-    border-bottom: 1px solid #eef2f5;
-    font-size: 14px;
-}
-
-footer {
-    background: #0f2537;
-    color: #c6d4df;
-    text-align: center;
-    padding: 28px 7%;
-    font-size: 13px;
-}
-
-@media (max-width: 900px) {
-    .facts-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    .main-grid {
-        grid-template-columns: 1fr;
-    }
-    .booking-card {
-        position: static;
-    }
-}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; font-family:Arial, sans-serif; }
+body { background:#f8faf9; color:#0f2537; }
+header { background:#fff; padding:16px 7%; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:100; box-shadow:0 2px 12px rgba(15,37,55,0.08); gap:16px; }
+.logo { text-decoration:none; display:inline-flex; align-items:center; gap:10px; color:#0f2537; }
+.hv-brand-wrap { display:inline-flex; flex-direction:column; align-items:flex-start; line-height:1.05; }
+.hv-brand-main { font-family:"Playfair Display", Georgia, serif; font-weight:800; font-size:22px; color:#0f2537; }
+.hv-brand-sub { font-family:"Montserrat", Arial, sans-serif; font-weight:700; font-size:10px; letter-spacing:0.28em; text-transform:uppercase; color:#c98224; margin-top:2px; }
+nav { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+nav a { text-decoration:none; color:#1f3547; font-size:14px; font-weight:600; }
+nav a:hover { color:#c98224; }
+.btn-orange { background:#c98224; color:#fff !important; padding:10px 18px; border-radius:25px; text-decoration:none; font-weight:bold; font-size:14px; border:none; cursor:pointer; }
+.btn-orange:hover { background:#ab6b16; }
+.btn-secondary { background:#0f2537; color:#fff; padding:9px 14px; border-radius:8px; font-weight:bold; font-size:13px; border:none; cursor:pointer; white-space:nowrap; }
+.banner { position:relative; color:#fff; padding:56px 7%; overflow:hidden; background:#0f2537; }
+.banner-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0.35; }
+.banner-inner { position:relative; z-index:2; max-width:1160px; margin:0 auto; }
+.eyebrow { color:#f3b85b; font-size:12px; font-weight:bold; letter-spacing:2.5px; text-transform:uppercase; margin-bottom:10px; display:block; }
+.banner h1 { font-size:clamp(30px, 4.5vw, 48px); margin-bottom:12px; }
+.banner p { max-width:720px; color:#e2ebf2; line-height:1.7; font-size:16px; }
+.facts-strip { max-width:1160px; margin:-24px auto 0; padding:0 7%; position:relative; z-index:10; }
+.facts-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; background:#fff; padding:20px; border-radius:14px; box-shadow:0 8px 24px rgba(15,37,55,0.10); }
+.fact-item small { display:block; color:#607382; font-size:12px; text-transform:uppercase; margin-bottom:4px; }
+.fact-item strong { font-size:17px; color:#0f2537; }
+.main-grid { max-width:1160px; margin:34px auto 60px; padding:0 7%; display:grid; grid-template-columns:1.6fr 1fr; gap:28px; align-items:start; }
+.panel { background:#fff; border-radius:14px; padding:24px; box-shadow:0 5px 20px rgba(15,37,55,0.06); margin-bottom:22px; }
+.panel h2 { font-size:22px; margin-bottom:14px; color:#0f2537; }
+.gallery-wrap { position:relative; border-radius:12px; overflow:hidden; background:#0f2537; height:320px; }
+.gallery-slide { display:none; width:100%; height:100%; }
+.gallery-slide.active { display:block; }
+.gallery-slide img { width:100%; height:100%; object-fit:cover; display:block; }
+.gallery-nav { position:absolute; top:50%; transform:translateY(-50%); background:rgba(15,37,55,0.65); color:#fff; border:none; width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:18px; z-index:2; }
+.gallery-prev { left:10px; }
+.gallery-next { right:10px; }
+.day-list { list-style:none; display:grid; gap:10px; }
+.day-list li { padding:10px 14px; background:#f8faf9; border-left:3px solid #c98224; border-radius:6px; line-height:1.6; font-size:14px; color:#2b3f4e; }
+.itinerary-box { white-space:pre-line; line-height:1.75; color:#2b3f4e; font-size:14px; }
+.booking-card { background:#fff; border-radius:14px; padding:24px; box-shadow:0 8px 24px rgba(15,37,55,0.09); border-top:4px solid #c98224; position:sticky; top:86px; }
+.price-big { font-size:28px; font-weight:bold; color:#a86512; margin:8px 0 16px; }
+.booking-card form { display:grid; gap:12px; }
+.booking-card label { font-size:13px; font-weight:bold; color:#1f3547; display:block; margin-bottom:4px; }
+.booking-card input, .booking-card select { width:100%; padding:11px 13px; border:1px solid #d2dde7; border-radius:8px; font-size:14px; color:#0f2537; background:#fff; }
+.phone-otp-row { display:flex; gap:8px; align-items:center; }
+.otp-status { font-size:12.5px; padding:8px 10px; border-radius:8px; background:#f1f5f8; color:#1f3547; }
+.otp-error { font-size:13px; padding:9px 12px; border-radius:8px; background:#fdecec; color:#a12323; margin-bottom:10px; }
+.batch-row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #eef2f5; font-size:14px; }
+footer { background:#0f2537; color:#c6d4df; text-align:center; padding:28px 7%; font-size:13px; }
+@media (max-width:900px) { .facts-grid { grid-template-columns:repeat(2, 1fr); } .main-grid { grid-template-columns:1fr; } .booking-card { position:static; } }
 </style>
 </head>
 <body>
-
 <header>
     <a href="/" class="logo">
-        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand or 'Himyagiri Ventures' }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;" onerror="this.style.display='none'">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand or 'Himyagiri Ventures' }} logo" style="height:36px;width:auto;object-fit:contain;border-radius:6px;" decoding="async" onerror="this.style.display='none'">
         <span class="hv-brand-wrap">
             <span class="hv-brand-main">Himyagiri</span>
             <span class="hv-brand-sub">VENTURES</span>
@@ -337,56 +75,64 @@ footer {
         <a href="/policies">Policies</a>
     </nav>
 </header>
-
+{% set banner_fallback = "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1200&q=75&auto=format" %}
+{% set gallery = trek.gallery_list(banner_fallback) %}
 <section class="banner">
+    <img src="{{ trek.image_url or banner_fallback }}"
+         alt="{{ trek.title }}"
+         class="banner-bg"
+         decoding="async"
+         onerror="this.onerror=null;this.src='{{ banner_fallback }}';">
     <div class="banner-inner">
         <span class="eyebrow">{{ trek.region }}</span>
         <h1>{{ trek.title }}</h1>
         <p>{{ trek.summary }}</p>
     </div>
 </section>
-
 <div class="facts-strip">
     <div class="facts-grid">
-        <div class="fact-item">
-            <small>Duration</small>
-            <strong>{{ trek.duration_days }} Days</strong>
-        </div>
-        <div class="fact-item">
-            <small>Max Altitude</small>
-            <strong>{{ trek.altitude_ft }} FT</strong>
-        </div>
-        <div class="fact-item">
-            <small>Difficulty</small>
-            <strong>{{ trek.difficulty }}</strong>
-        </div>
-        <div class="fact-item">
-            <small>Starting Price</small>
-            <strong>&#8377;{{ trek.price_inr }}</strong>
-        </div>
+        <div class="fact-item"><small>Duration</small><strong>{{ trek.duration_days }} Days</strong></div>
+        <div class="fact-item"><small>Max Altitude</small><strong>{{ trek.altitude_ft }} FT</strong></div>
+        <div class="fact-item"><small>Difficulty</small><strong>{{ trek.difficulty }}</strong></div>
+        <div class="fact-item"><small>Starting Price</small><strong>&#8377;{{ trek.price_inr }}</strong></div>
     </div>
 </div>
-
 <div class="main-grid">
     <div>
+        {% if gallery %}
+        <div class="panel">
+            <h2>Photos</h2>
+            <div class="gallery-wrap" id="trekGallery">
+                {% for g_url in gallery %}
+                <div class="gallery-slide{% if loop.first %} active{% endif %}">
+                    <img src="{{ g_url }}"
+                         alt="{{ trek.title }} photo {{ loop.index }}"
+                         {% if not loop.first %}loading="lazy"{% endif %}
+                         decoding="async"
+                         onerror="this.onerror=null;this.src='{{ banner_fallback }}';">
+                </div>
+                {% endfor %}
+                {% if gallery|length > 1 %}
+                <button type="button" class="gallery-nav gallery-prev" onclick="moveGallery(-1)" aria-label="Previous">&lsaquo;</button>
+                <button type="button" class="gallery-nav gallery-next" onclick="moveGallery(1)" aria-label="Next">&rsaquo;</button>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
         <div class="panel">
             <h2>Day-by-Day Itinerary</h2>
             {% if days %}
                 <ul class="day-list">
-                    {% for line in days %}
-                    <li>{{ line }}</li>
-                    {% endfor %}
+                    {% for line in days %}<li>{{ line }}</li>{% endfor %}
                 </ul>
             {% else %}
                 <div class="itinerary-box">{{ trek.itinerary }}</div>
             {% endif %}
         </div>
-
         <div class="panel">
             <h2>What Is Included</h2>
             <div class="itinerary-box">{{ trek.inclusions or "Certified trek leader, campsite stay, meals during trek, and safety support." }}</div>
         </div>
-
         <div class="panel">
             <h2>Upcoming Departure Batches</h2>
             {% if trek.batches %}
@@ -401,15 +147,10 @@ footer {
             {% endif %}
         </div>
     </div>
-
     <aside class="booking-card">
         <span class="eyebrow" style="color:#a86512;">RESERVE YOUR SPOT</span>
         <div class="price-big">&#8377;{{ trek.price_inr }} <span style="font-size:13px;color:#607382;font-weight:normal;">/ trekker</span></div>
-
-        {% if otp_error %}
-        <div class="otp-error">{{ otp_error }}</div>
-        {% endif %}
-
+        {% if otp_error %}<div class="otp-error">{{ otp_error }}</div>{% endif %}
         <form method="post" action="/book/{{ trek.id }}" id="bookingOtpForm">
             {% if trek.batches %}
             <div>
@@ -421,12 +162,10 @@ footer {
                 </select>
             </div>
             {% endif %}
-
             <div>
                 <label for="trekker_name">Full Name</label>
                 <input id="trekker_name" name="trekker_name" type="text" placeholder="Enter your full name" required>
             </div>
-
             <div>
                 <label for="trekker_phone">Phone Number (10 digits)</label>
                 <div class="phone-otp-row">
@@ -434,30 +173,30 @@ footer {
                     <button type="button" id="bookSendOtpBtn" class="btn-secondary">Send OTP</button>
                 </div>
             </div>
-
             <div>
                 <label for="otp">6-Digit OTP</label>
                 <input id="otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Enter 6-digit OTP" required>
             </div>
-
             <div id="bookOtpStatus" class="otp-status" style="display:none;"></div>
-
             <button type="submit" class="btn-orange" style="border-radius:8px;padding:12px 18px;margin-top:4px;">Verify OTP &amp; Book</button>
         </form>
     </aside>
 </div>
-
-<footer>
-    &copy; 2026 {{ brand or "Himyagiri Ventures" }}. All rights reserved.
-</footer>
-
+<footer>&copy; 2026 {{ brand or "Himyagiri Ventures" }}. All rights reserved.</footer>
 <script>
+let gIdx = 0;
+function moveGallery(step) {
+    const slides = document.querySelectorAll("#trekGallery .gallery-slide");
+    if (slides.length < 2) return;
+    slides[gIdx].classList.remove("active");
+    gIdx = ((gIdx + step) % slides.length + slides.length) % slides.length;
+    slides[gIdx].classList.add("active");
+}
 (function () {
     const sendBtn = document.getElementById("bookSendOtpBtn");
     const phoneInput = document.getElementById("trekker_phone");
     const statusBox = document.getElementById("bookOtpStatus");
     if (!sendBtn || !phoneInput || !statusBox) return;
-
     sendBtn.addEventListener("click", async function () {
         const phone = phoneInput.value.trim();
         if (!/^[0-9]{10}$/.test(phone)) {
@@ -499,6 +238,5 @@ footer {
     });
 })();
 </script>
-
 </body>
 </html>
