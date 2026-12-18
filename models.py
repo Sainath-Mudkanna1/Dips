@@ -71,6 +71,8 @@ def ensure_trek_columns():
     engine = db.engine
     inspector = inspect(engine)
     tables = inspector.get_table_names()
+    dialect = engine.dialect.name
+    created_type = "TIMESTAMP" if dialect == "postgresql" else "DATETIME"
 
     if "trek" in tables:
         existing_cols = {col["name"] for col in inspector.get_columns("trek")}
@@ -87,3 +89,7 @@ def ensure_trek_columns():
         with engine.begin() as conn:
             if "trekker_email" not in booking_cols:
                 conn.execute(text("ALTER TABLE booking ADD COLUMN trekker_email VARCHAR(160)"))
+            if "razorpay_payment_id" not in booking_cols:
+                conn.execute(text("ALTER TABLE booking ADD COLUMN razorpay_payment_id VARCHAR(100)"))
+            if "created_at" not in booking_cols:
+                conn.execute(text(f"ALTER TABLE booking ADD COLUMN created_at {created_type}"))

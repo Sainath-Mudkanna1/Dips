@@ -93,7 +93,6 @@ def seed_sample_treks():
                 Batch(trek_id=t3.id, start_date="2027-01-09", seats_left=20),
             ])
             db.session.commit()
-
         if Review.query.count() == 0:
             first_trek = Trek.query.order_by(Trek.id.asc()).first()
             if first_trek:
@@ -118,6 +117,8 @@ def seed_sample_treks():
 
 
 with app.app_context():
+    if os.getenv("RENDER") and app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
+        app.logger.warning("RENDER is set, but DATABASE_URL is missing/SQLite; data will NOT persist across restarts.")
     try:
         db.create_all()
     except Exception as exc:
@@ -138,7 +139,6 @@ with app.app_context():
     except Exception as exc:
         db.session.rollback()
         app.logger.warning("seed_sample_treks skipped: %s", exc)
-
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 5000))

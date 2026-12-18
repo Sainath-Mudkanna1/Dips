@@ -10,13 +10,24 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from google import genai
 from openai import OpenAI
 from sqlalchemy import text
 from werkzeug.utils import secure_filename
 
-from models import db, Trek, Batch, Booking, Review
+from models import Batch, Booking, Review, Trek, db
 
 admin_bp = Blueprint("admin_bp", __name__)
 
@@ -127,6 +138,17 @@ def _safe_target_file(rel_path: str) -> Path:
         raise ValueError("Invalid target file path.")
     if target.suffix.lower() not in ALLOWED_EDITABLE_EXTS:
         raise ValueError("Unsupported file extension.")
+    return target
+
+
+def _safe_static_image_file(rel_path: str) -> Path:
+    cleaned = (rel_path or "").strip().lstrip("/").replace("\\", "/")
+    target = (_project_root() / cleaned).resolve()
+    root = _project_root()
+    if target != root and root not in target.parents:
+        raise ValueError("Invalid image path.")
+    if target.suffix.lower() not in ALLOWED_IMAGE_EXTS:
+        raise ValueError("Unsupported image extension.")
     return target
 
 
@@ -278,7 +300,14 @@ def _delete_file_from_github(rel_path: str, commit_message: str) -> tuple[bool, 
         return False, f"GitHub delete error: {exc}"
 
 
-def _resolve_photo(file_storage, manual_url: str, title: str, region: str, category_type: str) -> str:
+def _resolve_photo(
+    file_storage,
+    manual_url: str,
+    title: str,
+    region: str,
+    category_type: str,
+    sync_warnings: list[str] | None = None,
+) -> str:
     if file_storage and file_storage.filename:
         ext = Path(file_storage.filename).suffix.lower()
         if ext in ALLOWED_IMAGE_EXTS:
@@ -291,6 +320,8 @@ def _resolve_photo(file_storage, manual_url: str, title: str, region: str, categ
             gh_ok, gh_msg = _commit_file_to_github(rel_path, dest.read_bytes(), f"Admin upload photo: {safe_name}")
             if not gh_ok:
                 current_app.logger.warning(gh_msg)
+                if sync_warnings is not None:
+                    sync_warnings.append(gh_msg)
             return f"/{rel_path}"
     cleaned_url = (manual_url or "").strip()
     if cleaned_url:
@@ -298,7 +329,13 @@ def _resolve_photo(file_storage, manual_url: str, title: str, region: str, categ
     return _auto_pick_photo(title, region, category_type)
 
 
-def _collect_trek_gallery(files_list, manual_urls_text: str, primary_photo: str, include_primary: bool = True) -> str:
+def _collect_trek_gallery(
+    files_list,
+    manual_urls_text: str,
+    primary_photo: str,
+    include_primary: bool = True,
+    sync_warnings: list[str] | None = None,
+) -> str:
     urls: list[str] = []
     seed_list = ([primary_photo] if include_primary else []) + (manual_urls_text or "").splitlines()
     for u in seed_list:
@@ -307,7 +344,7 @@ def _collect_trek_gallery(files_list, manual_urls_text: str, primary_photo: str,
             urls.append(cleaned)
     for fs in (files_list or []):
         if fs and fs.filename:
-            resolved = _resolve_photo(fs, "", "", "", "")
+            resolved = _resolve_photo(fs, "", "", "", "", sync_warnings=sync_warnings)
             if resolved and resolved not in urls:
                 urls.append(resolved)
     return "\n".join(urls)
@@ -499,7 +536,6 @@ def admin_dashboard():
             authed=False,
             error=None,
         )
-
     treks = Trek.query.order_by(Trek.id.desc()).all()
     batches = Batch.query.order_by(Batch.id.desc()).all()
     bookings = Booking.query.order_by(Booking.id.desc()).all()
@@ -527,6 +563,7 @@ def admin_dashboard():
         "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")),
         "github_sync_configured": bool(os.getenv("GITHUB_TOKEN") and os.getenv("GITHUB_REPO")),
+        "brevo_configured": bool(os.getenv("BREVO_API_KEY")),
         "smtp_configured": bool(os.getenv("SMTP_HOST") and os.getenv("SMTP_USER") and os.getenv("SMTP_PASS")),
         "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
@@ -559,6 +596,8 @@ def save_hero_slider():
     require_admin()
     hero_dir = _project_root() / HERO_SLIDER_DIR_REL
     hero_dir.mkdir(parents=True, exist_ok=True)
+    synced_count = 0
+    failed_msgs = []
     for idx, slide_name in enumerate(HERO_SLIDE_NAMES, start=1):
         clear_flag = request.form.get(f"clear_slide_{idx}") == "1"
         uploaded = request.files.get(f"slide_file_{idx}")
@@ -572,8 +611,11 @@ def save_hero_slider():
                 rel_path,
                 f"Clear home hero slider {slide_name}",
             )
-            if not gh_ok:
+            if gh_ok:
+                synced_count += 1
+            else:
                 current_app.logger.warning(gh_msg)
+                failed_msgs.append(gh_msg)
             continue
         if uploaded and uploaded.filename:
             ext = Path(uploaded.filename).suffix.lower()
@@ -584,13 +626,16 @@ def save_hero_slider():
                     dest.read_bytes(),
                     f"Update home hero slider {slide_name}",
                 )
-                if not gh_ok:
+                if gh_ok:
+                    synced_count += 1
+                else:
                     current_app.logger.warning(gh_msg)
+                    failed_msgs.append(gh_msg)
         elif manual_url.startswith("/static/"):
             src_rel = manual_url.lstrip("/").split("?")[0]
             try:
-                src_path = _safe_target_file(src_rel)
-                if src_path.exists() and src_path.suffix.lower() in ALLOWED_IMAGE_EXTS:
+                src_path = _safe_static_image_file(src_rel)
+                if src_path.exists():
                     raw_bytes = src_path.read_bytes()
                     dest.write_bytes(raw_bytes)
                     gh_ok, gh_msg = _commit_file_to_github(
@@ -598,10 +643,17 @@ def save_hero_slider():
                         raw_bytes,
                         f"Set home hero slider {slide_name} from {src_rel}",
                     )
-                    if not gh_ok:
+                    if gh_ok:
+                        synced_count += 1
+                    else:
                         current_app.logger.warning(gh_msg)
+                        failed_msgs.append(gh_msg)
             except ValueError:
                 pass
+    if failed_msgs:
+        flash("Hero slider saved locally, but GitHub sync had issues: " + " | ".join(failed_msgs), "warning")
+    elif synced_count:
+        flash(f"Hero slider updated and synced ({synced_count} change(s)) to GitHub.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
@@ -615,8 +667,11 @@ def save_project_file():
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
     ok, msg = _commit_file_to_github(clean_rel, content, f"Admin file edit: {clean_rel}")
-    if not ok:
+    if ok:
+        flash(msg, "success")
+    else:
         current_app.logger.warning(msg)
+        flash(msg, "warning")
     return redirect(url_for("admin_bp.admin_dashboard", file=clean_rel))
 
 
@@ -626,18 +681,21 @@ def add_trek():
     title = request.form.get("title", "").strip()
     region = request.form.get("region", "").strip()
     category_type = request.form.get("category_type", "Trek").strip() or "Trek"
+    sync_warnings: list[str] = []
     photo_url = _resolve_photo(
         request.files.get("photo"),
         request.form.get("image_url", ""),
         title,
         region,
         category_type,
+        sync_warnings=sync_warnings,
     )
     gallery_str = _collect_trek_gallery(
         request.files.getlist("photos"),
         request.form.get("gallery_urls", ""),
         photo_url,
         include_primary=True,
+        sync_warnings=sync_warnings,
     )
     t = Trek(
         title=title,
@@ -655,6 +713,10 @@ def add_trek():
     )
     db.session.add(t)
     db.session.commit()
+    if sync_warnings:
+        flash("Trek added, but uploaded photo(s) were not synced to GitHub: " + " | ".join(sync_warnings), "warning")
+    else:
+        flash("Trek added.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
@@ -665,6 +727,7 @@ def edit_trek(trek_id):
     title = request.form.get("title", t.title).strip()
     region = request.form.get("region", t.region).strip()
     category_type = request.form.get("category_type", getattr(t, "category_type", "Trek")).strip() or "Trek"
+    sync_warnings: list[str] = []
     t.title = title
     t.region = region
     t.category_type = category_type
@@ -678,7 +741,7 @@ def edit_trek(trek_id):
     uploaded = request.files.get("photo")
     manual_url = request.form.get("image_url", "").strip()
     if uploaded and uploaded.filename:
-        t.image_url = _resolve_photo(uploaded, "", title, region, category_type)
+        t.image_url = _resolve_photo(uploaded, "", title, region, category_type, sync_warnings=sync_warnings)
     elif manual_url:
         t.image_url = manual_url
     elif not getattr(t, "image_url", None):
@@ -693,8 +756,13 @@ def edit_trek(trek_id):
             raw_gallery_text,
             t.image_url or "",
             include_primary=not has_existing_gallery,
+            sync_warnings=sync_warnings,
         )
     db.session.commit()
+    if sync_warnings:
+        flash("Trek updated, but uploaded photo(s) were not synced to GitHub: " + " | ".join(sync_warnings), "warning")
+    else:
+        flash("Trek updated.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
