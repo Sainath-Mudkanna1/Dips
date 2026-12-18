@@ -107,7 +107,7 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
 <div class="wrap">
     <div class="top-bar">
         <div>
-            <h1>Admin Master Control Center</h1>
+            <h1>Admin Center</h1>
             <p style="color:var(--muted);font-size:14px;margin-top:4px;">Complete control over treks &amp; trips, batches, bookings, reviews, AI studio, and project files.</p>
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
@@ -435,6 +435,53 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                             </form>
                         </td>
                     </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section id="tab-faqs" class="cat-section">
+        <div class="card">
+            <h2>Add New FAQ</h2>
+            <form method="post" action="/admin/faqs/add" class="form-grid">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="full"><label>Question</label><input name="question" required placeholder="e.g., What should I pack for a winter trek?"></div>
+                <div class="full"><label>Answer</label><textarea name="answer" rows="3" required placeholder="Write the clear answer..."></textarea></div>
+                <div><label>Display Order (smaller = first)</label><input type="number" name="sort_order" value="0"></div>
+                <div class="full"><button type="submit" class="btn-orange">Publish FAQ</button></div>
+            </form>
+        </div>
+        <div class="card">
+            <h2>Manage &amp; Edit FAQs</h2>
+            <table>
+                <thead><tr><th>Order</th><th>Question &amp; Answer</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for f in faqs %}
+                    <tr>
+                        <td>{{ f.sort_order }}</td>
+                        <td>
+                            <strong>{{ f.question }}</strong><br>
+                            <small style="color:var(--muted);white-space:pre-line;">{{ f.answer }}</small>
+                            <details style="margin-top:8px;">
+                                <summary>Edit FAQ</summary>
+                                <form method="post" action="/admin/faqs/{{ f.id }}/edit" class="form-grid edit-inline-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="full"><label>Question</label><input name="question" value="{{ f.question }}" required></div>
+                                    <div class="full"><label>Answer</label><textarea name="answer" rows="3" required>{{ f.answer }}</textarea></div>
+                                    <div><label>Order</label><input type="number" name="sort_order" value="{{ f.sort_order }}"></div>
+                                    <div class="full"><button type="submit" class="btn-orange">Save Changes</button></div>
+                                </form>
+                            </details>
+                        </td>
+                        <td>
+                            <form method="post" action="/admin/faqs/{{ f.id }}/delete" onsubmit="return confirm('Delete this FAQ?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn-del">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3" style="color:var(--muted);">No FAQs added yet.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

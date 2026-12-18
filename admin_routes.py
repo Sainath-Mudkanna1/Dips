@@ -9,6 +9,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from models import Batch, Booking, FAQ, Review, Trek, db
 
 from flask import (
     Blueprint,
@@ -27,7 +28,7 @@ from openai import OpenAI
 from sqlalchemy import text
 from werkzeug.utils import secure_filename
 
-from models import Batch, Booking, Review, Trek, db
+
 
 admin_bp = Blueprint("admin_bp", __name__)
 
@@ -540,6 +541,7 @@ def admin_dashboard():
     batches = Batch.query.order_by(Batch.id.desc()).all()
     bookings = Booking.query.order_by(Booking.id.desc()).all()
     reviews = Review.query.order_by(Review.id.desc()).all()
+    faqs = FAQ.query.order_by(FAQ.sort_order.asc(), FAQ.id.asc()).all()
     otp_logs = _fetch_recent_otp_logs(40)
     trek_names = {t.id: t.title for t in Trek.query.all()}
     editable_files = _list_project_files()
@@ -568,12 +570,14 @@ def admin_dashboard():
         "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         "trek_count": len(treks),
+        "faq_count": len(faqs),
         "batch_count": len(batches),
         "booking_count": len(bookings),
         "review_count": len(reviews),
     }
     return render_template(
         "admin.html",
+        faqs=faqs,
         brand=info["brand"],
         authed=True,
         error=None,
@@ -851,6 +855,41 @@ def delete_review(review_id):
     db.session.commit()
     return redirect(url_for("admin_bp.admin_dashboard"))
 
+
+
+@admin_bp.route("/admin/faqs/add", methods=["POST"])
+def add_faq():
+    require_admin()
+    q = request.form.get("question", "").strip()
+    a = request.form.get("answer", "").strip()
+    sort_order = int(request.form.get("sort_order") or 0)
+    if q and a:
+        db.session.add(FAQ(question=q, answer=a, sort_order=sort_order))
+        db.session.commit()
+        flash("FAQ added.", "success")
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+@admin_bp.route("/admin/faqs/<int:faq_id>/edit", methods=["POST"])
+def edit_faq(faq_id):
+    require_admin()
+    item = FAQ.query.get_or_404(faq_id)
+    item.question = request.form.get("question", item.question).strip()
+    item.answer = request.form.get("answer", item.answer).strip()
+    item.sort_order = int(request.form.get("sort_order") or item.sort_order)
+    db.session.commit()
+    flash("FAQ updated.", "success")
+    return redirect(url_for("admin_bp.admin_dashboard"))
+
+
+@admin_bp.route("/admin/faqs/<int:faq_id>/delete", methods=["POST"])
+def delete_faq(faq_id):
+    require_admin()
+    item = FAQ.query.get_or_404(faq_id)
+    db.session.delete(item)
+    db.session.commit()
+    flash("FAQ deleted.", "success")
+    return redirect(url_for("admin_bp.admin_dashboard"))
 
 @admin_bp.route("/admin/ai/code", methods=["POST"])
 def admin_ai_generate_code():

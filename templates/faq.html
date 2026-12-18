@@ -76,5 +76,17 @@ nav a:hover { color: #c98224; }
     </article>
     {% endfor %}
 </main>
+
+{% if faqs %}
+<div class="faq-list" style="max-width:900px;margin:24px auto;">
+    {% for f in faqs %}
+    <details style="margin-bottom:12px;background:#fff;padding:14px 18px;border-radius:8px;border:1px solid #e5e7eb;">
+        <summary style="font-weight:700;cursor:pointer;color:#0f2537;">{{ f.question }}</summary>
+        <p style="margin-top:8px;color:#334155;line-height:1.65;white-space:pre-line;">{{ f.answer }}</p>
+    </details>
+    {% endfor %}
+</div>
+{% endif %}
+
 </body>
 </html>

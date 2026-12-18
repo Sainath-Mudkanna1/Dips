@@ -6,7 +6,7 @@ import re
 from flask import Blueprint, Response, current_app, render_template, request, jsonify, redirect, url_for, session
 import razorpay
 
-from models import db, Trek, Batch, Booking
+from models import FAQ, db, Trek, Batch, Booking
 from otp_api import verify_email_otp_challenge
 
 main_bp = Blueprint("main", __name__)
