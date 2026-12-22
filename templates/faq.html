@@ -6,8 +6,11 @@
 <meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />
 <meta name="description" content="Answers to common trekking fitness, altitude safety, packing essentials, and booking questions with {{ brand }}." />
 <title>Trekking FAQ &amp; Guide | {{ brand }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
 body { background: #f8faf9; color: #0f2537; }
 header {
     background: #ffffff; padding: 16px 7%; display: flex; justify-content: space-between;
@@ -34,9 +37,15 @@ nav a:hover { color: #c98224; }
     letter-spacing: 0.6px; display: block; margin-bottom: 6px;
 }
 .faq-card h2 { font-size: 19px; margin-bottom: 8px; color: #0f2537; }
-.faq-card p { font-size: 14px; line-height: 1.65; color: #334858; margin-bottom: 10px; }
+.faq-card p { font-size: 14px; line-height: 1.65; color: #334858; margin-bottom: 10px; white-space: pre-line; }
 .faq-link { font-size: 13px; font-weight: bold; color: #0f2537; text-decoration: none; border-bottom: 2px solid #c98224; padding-bottom: 2px; }
 .faq-link:hover { color: #c98224; }
+footer {
+    background: #ffffff; border-top: 1px solid #e5e7eb; padding: 24px 7%;
+    text-align: center; color: #526675; font-size: 13px;
+}
+footer a { color: #0f2537; text-decoration: none; font-weight: 600; }
+footer a:hover { color: #c98224; }
 </style>
 <style id="himyagiri-wordmark-style">
 .brand-wordmark { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; text-decoration: none; vertical-align: middle; }
@@ -67,7 +76,7 @@ nav a:hover { color: #c98224; }
 
     {% for item in faqs %}
     <article class="faq-card">
-        <span class="cat">{{ item.category }}</span>
+        <span class="cat">{{ item.category or 'General' }}</span>
         <h2>{{ item.q }}</h2>
         <p>{{ item.a }}</p>
         {% if item.link_url and item.link_text %}
@@ -77,16 +86,8 @@ nav a:hover { color: #c98224; }
     {% endfor %}
 </main>
 
-{% if faqs %}
-<div class="faq-list" style="max-width:900px;margin:24px auto;">
-    {% for f in faqs %}
-    <details style="margin-bottom:12px;background:#fff;padding:14px 18px;border-radius:8px;border:1px solid #e5e7eb;">
-        <summary style="font-weight:700;cursor:pointer;color:#0f2537;">{{ f.question }}</summary>
-        <p style="margin-top:8px;color:#334155;line-height:1.65;white-space:pre-line;">{{ f.answer }}</p>
-    </details>
-    {% endfor %}
-</div>
-{% endif %}
-
+<footer>
+    Questions? Reach us at <a href="mailto:hello@himyagiriventures.com">hello@himyagiriventures.com</a> or <a href="tel:+917387414202">+91 73874 14202</a>.
+</footer>
 </body>
 </html>

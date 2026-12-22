@@ -211,7 +211,22 @@ def booking_receipt(booking_id):
 
 @main_bp.route("/faq")
 def faq():
+    try:
+        db_faqs = FAQ.query.order_by(FAQ.sort_order.asc(), FAQ.id.desc()).all()
+    except Exception:
+        db.session.rollback()
+        db_faqs = []
+
     faqs = [
+        {
+            "category": "Community FAQ",
+            "q": f.question,
+            "a": f.answer,
+            "link_text": "",
+            "link_url": "",
+        }
+        for f in db_faqs
+    ] + [
         {
             "category": "Trekking Basics",
             "q": "How fit do I need to be for a moderate trek?",
