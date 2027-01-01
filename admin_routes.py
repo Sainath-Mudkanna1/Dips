@@ -379,6 +379,29 @@ def _fetch_recent_otp_logs(limit: int = 40) -> list[dict]:
     except Exception:
         db.session.rollback()
         return []
+def _fetch_self_declarations(limit: int = 200) -> list[dict]:
+    try:
+        rows = db.session.execute(
+            text(
+                """
+                SELECT sd.booking_id, sd.full_name, sd.address, sd.phone, sd.blood_group,
+                       sd.place, sd.emergency_name, sd.emergency_relation, sd.emergency_phone,
+                       sd.passport_photo, sd.signature_photo, sd.submitted_on,
+                       b.trekker_email, b.status AS booking_status, b.trek_id,
+                       t.title AS trek_title
+                FROM self_declaration sd
+                LEFT JOIN bookings b ON b.id = sd.booking_id
+                LEFT JOIN treks t ON t.id = b.trek_id
+                ORDER BY sd.booking_id DESC
+                LIMIT :lim
+                """
+            ),
+            {"lim": int(limit)},
+        ).mappings().all()
+        return [dict(r) for r in rows]
+    except Exception:
+        db.session.rollback()
+        return []
 
 
 def _strip_code_fences(text_val: str) -> str:
@@ -552,6 +575,7 @@ def admin_dashboard():
     reviews = Review.query.order_by(Review.id.desc()).all()
     faqs = FAQ.query.order_by(FAQ.sort_order.asc(), FAQ.id.asc()).all()
     otp_logs = _fetch_recent_otp_logs(40)
+    declarations = _fetch_self_declarations(200)
     trek_names = {t.id: t.title for t in treks}
     editable_files = _list_project_files()
     selected_file = request.args.get("file", "templates/index.html")
@@ -604,6 +628,7 @@ def admin_dashboard():
         file_content=file_content,
         routes_list=routes_list,
         hero_cache_bust=hero_cache_bust,
+        declarations=declarations
     )
 
 
@@ -992,6 +1017,19 @@ def admin_ai_apply_code():
         current_app.logger.exception("Applying code failed")
         return jsonify({"error": f"Failed to apply code: {exc}"}), 500
 
+
+
+
+@admin_bp.route("/admin/declarations/<int:booking_id>/delete", methods=["POST"])
+def delete_declaration(booking_id: int):
+    require_admin()
+    db.session.execute(
+        text("DELETE FROM self_declaration WHERE booking_id = :bid"),
+        {"bid": booking_id},
+    )
+    db.session.commit()
+    flash("Self-declaration deleted.", "success")
+    return redirect(url_for("admin_bp.admin_dashboard"))
 
 @admin_bp.app_context_processor
 def inject_csrf_token():

@@ -749,3 +749,46 @@ async function applyAllAiBlocks() {
 </script>
 </body>
 </html>
+
+<section id="declarations">
+  <h2>Guest Self-Declarations ({{ declarations|length }})</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Booking</th>
+        <th>Guest</th>
+        <th>Trek</th>
+        <th>Phone</th>
+        <th>Blood Group</th>
+        <th>Emergency Contact</th>
+        <th>Submitted</th>
+        <th>Document</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in declarations %}
+      <tr>
+        <td>#{{ d.booking_id }}</td>
+        <td>{{ d.full_name }}</td>
+        <td>{{ d.trek_title or ("Trek #" ~ (d.trek_id or "")) }}</td>
+        <td>{{ d.phone }}</td>
+        <td>{{ d.blood_group }}</td>
+        <td>{{ d.emergency_name }} ({{ d.emergency_relation }}) - {{ d.emergency_phone }}</td>
+        <td>{{ d.submitted_on }}</td>
+        <td>
+          <a href="{{ url_for('main.self_declaration', booking_id=d.booking_id, mode='document') }}" target="_blank">View / Print</a>
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('admin_bp.delete_declaration', booking_id=d.booking_id) }}" onsubmit="return confirm('Delete this declaration?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9">No self-declarations submitted yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
