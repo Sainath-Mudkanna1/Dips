@@ -5,16 +5,13 @@ import io
 import os
 import re
 from zoneinfo import ZoneInfo
-
 from flask import Blueprint, Response, current_app, render_template, request, jsonify, redirect, url_for, session
 import razorpay
 from sqlalchemy import text
-
 from models import FAQ, db, Trek, Batch, Booking
 from otp_api import verify_email_otp_challenge
 
 main_bp = Blueprint("main", __name__)
-
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ALLOWED_IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_RAW_UPLOAD_BYTES = 512 * 1024  # 512 KB upload cap
@@ -82,8 +79,6 @@ def _ensure_declaration_table():
             break
         except Exception:
             db.session.rollback()
-
-    # Add new columns if upgrading an existing table
     for col, col_type in (
         ("place", "VARCHAR(100) DEFAULT ''"),
         ("emergency_name", "VARCHAR(160) DEFAULT ''"),
@@ -168,13 +163,12 @@ def _compress_image_to_data_uri(file_storage, max_size, quality=68):
     ext = os.path.splitext(file_storage.filename)[1].lower()
     if ext not in ALLOWED_IMG_EXTS:
         return None, "Only JPG, JPEG, PNG, or WEBP images are allowed."
-
     raw = file_storage.read()
     if not raw or len(raw) > MAX_RAW_UPLOAD_BYTES:
         return None, "Each image must be 512 KB or smaller."
-
     try:
         from PIL import Image, ImageOps
+
         img = Image.open(io.BytesIO(raw))
         img = ImageOps.exif_transpose(img)
         if img.mode in ("RGBA", "LA", "P"):
@@ -367,50 +361,46 @@ def booking_receipt(booking_id):
 
 @main_bp.route("/declaration/<int:booking_id>", methods=["GET", "POST"])
 def self_declaration(booking_id):
-    place = (request.form.get("place") or "").strip()
-    emergency_name = (request.form.get("emergency_name") or "").strip()
-    emergency_relation = (request.form.get("emergency_relation") or "").strip()
-    emergency_phone = "".join(ch for ch in (request.form.get("emergency_phone") or "") if ch.isdigit())
     booking = db.get_or_404(Booking, booking_id)
     trek = db.get_or_404(Trek, booking.trek_id)
     batch = db.session.get(Batch, booking.batch_id) if booking.batch_id else None
-
     saved = _load_declaration(booking.id)
     mode = request.args.get("mode", "document" if saved else "form")
     error = None
-
     if request.method == "POST":
         full_name = (request.form.get("full_name") or "").strip()
         address = (request.form.get("address") or "").strip()
         phone = "".join(ch for ch in (request.form.get("phone") or "") if ch.isdigit())
         blood_group = (request.form.get("blood_group") or "").strip()
-
+        place = (request.form.get("place") or "").strip()
+        emergency_name = (request.form.get("emergency_name") or "").strip()
+        emergency_relation = (request.form.get("emergency_relation") or "").strip()
+        emergency_phone = "".join(ch for ch in (request.form.get("emergency_phone") or "") if ch.isdigit())
         photo_file = request.files.get("passport_photo")
         sign_file = request.files.get("signature_photo")
-
         photo_uri = saved["passport_photo"] if saved else None
         sign_uri = saved["signature_photo"] if saved else None
-
         if photo_file and photo_file.filename:
             photo_uri, err = _compress_image_to_data_uri(photo_file, (240, 300), quality=68)
             if err:
                 error = f"Passport photo: {err}"
-
         if not error and sign_file and sign_file.filename:
             sign_uri, err = _compress_image_to_data_uri(sign_file, (360, 120), quality=68)
             if err:
                 error = f"Signature: {err}"
-
-        if not error and (not full_name or not address or len(phone) != 10 or not blood_group):
-            error = "Please fill in full name, address, 10-digit mobile number, and blood group."
-
+        if not error and (
+            not full_name
+            or not address
+            or len(phone) != 10
+            or not blood_group
+            or not place
+            or not emergency_name
+            or not emergency_relation
+            or len(emergency_phone) != 10
+        ):
+            error = "Please fill in all personal and emergency contact fields (10-digit mobile numbers)."
         if not error and (not photo_uri or not sign_uri):
             error = "Both a passport-size photo and a signature image are required."
-        
-        if not error and (not full_name or not address or len(phone) != 10 or not blood_group or not place or not emergency_name or not emergency_relation or len(emergency_phone) != 10):
-            error = "Please fill in all personal and emergency contact fields (10-digit mobile numbers)."
-
-
         if not error:
             ist_now = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %I:%M %p IST")
             _save_declaration({
@@ -428,17 +418,18 @@ def self_declaration(booking_id):
                 "submitted_on": ist_now,
             })
             return redirect(url_for("main.self_declaration", booking_id=booking.id, mode="document"))
-
         mode = "form"
-
     form_data = saved or {
         "full_name": booking.trekker_name or "",
         "address": "",
         "phone": booking.trekker_phone or "",
         "blood_group": "O+",
+        "place": "",
+        "emergency_name": "",
+        "emergency_relation": "",
+        "emergency_phone": "",
         "submitted_on": datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y"),
     }
-
     return render_template(
         "self_declaration.html",
         brand=current_app.config["BRAND_NAME"],

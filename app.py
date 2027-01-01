@@ -22,7 +22,7 @@ def _resolve_database_uri() -> str:
 
 
 app = Flask(__name__)
-app.config["BRAND_NAME"] = (os.getenv("APP_NAME") or "Himyagiri Venture").strip()
+app.config["BRAND_NAME"] = (os.getenv("APP_NAME") or "Himyagiri Ventures").strip()
 app.config["SECRET_KEY"] = (os.getenv("SECRET_KEY") or "").strip() or secrets.token_hex(32)
 app.config["SQLALCHEMY_DATABASE_URI"] = _resolve_database_uri()
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False

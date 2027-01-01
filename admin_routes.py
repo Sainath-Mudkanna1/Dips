@@ -10,7 +10,6 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
-
 from flask import (
     Blueprint,
     abort,
@@ -27,16 +26,13 @@ from google import genai
 from openai import OpenAI
 from sqlalchemy import text
 from werkzeug.utils import secure_filename
-
 from models import Batch, Booking, FAQ, Review, Trek, db
 
 admin_bp = Blueprint("admin_bp", __name__)
-
 _EPHEMERAL_PASS = secrets.token_urlsafe(24)
 _FAILED_ATTEMPTS: dict[str, dict[str, float]] = {}
 _MAX_ATTEMPTS = 5
 _LOCKOUT_SECONDS = 300
-
 ALLOWED_EDITABLE_EXTS = {".html", ".css", ".js", ".py", ".txt", ".json", ".md"}
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 ALLOWED_BOOKING_STATUSES = {"Pending", "Confirmed", "Cancelled", "Refunded"}
@@ -438,10 +434,9 @@ def _candidate_gemini_models() -> list[str]:
     configured = [m.strip() for m in env_models.split(",") if m.strip()]
     primary = (os.getenv("GEMINI_MODEL") or "").strip()
     defaults = [
-        "gemini-3.5-flash-lite",
-        "gemini-3.8-flash",
-        "gemini-4-hydrogen",
-        "gemini-4-neon",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-pro",
     ]
     ordered: list[str] = []
     for m in ([primary] + configured + defaults):
@@ -473,7 +468,6 @@ def _generate_with_multi_models(prompt: str) -> tuple[str, str]:
                     current_app.logger.warning("OpenAI model %s failed: %s", oai_model, exc)
         except Exception as exc:
             errors.append(f"openai-client -> {exc}")
-
     gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
     if gemini_key:
         client = genai.Client(api_key=gemini_key)
@@ -513,13 +507,11 @@ def admin_dashboard():
     expected_pass = os.getenv("ADMIN_PASS") or _EPHEMERAL_PASS
     key = _client_key()
     action = request.form.get("action", "") if request.method == "POST" else ""
-
     if request.method == "POST" and action in {"login", "logout"}:
         sent_tok = request.form.get("csrf_token", "")
         exp_tok = session.get("_csrf_token", "")
         if not sent_tok or not exp_tok or not hmac.compare_digest(str(sent_tok), str(exp_tok)):
             abort(403)
-
     if request.method == "POST" and action == "login":
         locked, remaining = _is_locked_out(key)
         if locked:
@@ -544,11 +536,9 @@ def admin_dashboard():
             authed=False,
             error="Incorrect password.",
         ), 401
-
     if action == "logout":
         session.clear()
         return redirect(url_for("admin_bp.admin_dashboard"))
-
     if not is_admin_logged_in():
         return render_template(
             "admin.html",
@@ -556,7 +546,6 @@ def admin_dashboard():
             authed=False,
             error=None,
         )
-
     treks = Trek.query.order_by(Trek.id.desc()).all()
     batches = Batch.query.order_by(Batch.id.desc()).all()
     bookings = Booking.query.order_by(Booking.id.desc()).all()
@@ -565,7 +554,6 @@ def admin_dashboard():
     otp_logs = _fetch_recent_otp_logs(40)
     trek_names = {t.id: t.title for t in treks}
     editable_files = _list_project_files()
-
     selected_file = request.args.get("file", "templates/index.html")
     try:
         sel_path = _safe_target_file(selected_file)
@@ -575,12 +563,10 @@ def admin_dashboard():
         selected_file = "templates/index.html"
         sel_path = _safe_target_file(selected_file)
         file_content = sel_path.read_text(encoding="utf-8", errors="replace") if sel_path.exists() else ""
-
     routes_list = sorted({
         f"{r.rule} [{','.join(sorted(m for m in r.methods if m not in {'HEAD', 'OPTIONS'}))}] -> {r.endpoint}"
         for r in current_app.url_map.iter_rules()
     })
-
     info = {
         "brand": current_app.config.get("BRAND_NAME", "Himyagiri Ventures"),
         "db_uri": current_app.config.get("SQLALCHEMY_DATABASE_URI", "sqlite:///himyagiri.db"),
@@ -591,17 +577,15 @@ def admin_dashboard():
         "brevo_configured": bool(os.getenv("BREVO_API_KEY")),
         "smtp_configured": bool(os.getenv("SMTP_HOST") and os.getenv("SMTP_USER") and os.getenv("SMTP_PASS")),
         "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
         "trek_count": len(treks),
         "faq_count": len(faqs),
         "batch_count": len(batches),
         "booking_count": len(bookings),
         "review_count": len(reviews),
     }
-
     hero_dir = _project_root() / HERO_SLIDER_DIR_REL
     hero_cache_bust = max((int(p.stat().st_mtime) for p in hero_dir.glob("*") if p.is_file()), default=1)
-
     return render_template(
         "admin.html",
         faqs=faqs,
@@ -630,14 +614,12 @@ def save_hero_slider():
     hero_dir.mkdir(parents=True, exist_ok=True)
     synced_count = 0
     failed_msgs: list[str] = []
-
     for idx, slide_name in enumerate(HERO_SLIDE_NAMES, start=1):
         clear_flag = request.form.get(f"clear_slide_{idx}") == "1"
         uploaded = request.files.get(f"slide_file_{idx}")
         manual_url = (request.form.get(f"slide_url_{idx}") or "").strip()
         dest = hero_dir / slide_name
         rel_path = f"{HERO_SLIDER_DIR_REL}/{slide_name}"
-
         if clear_flag:
             if dest.exists():
                 dest.unlink()
@@ -648,7 +630,6 @@ def save_hero_slider():
                 current_app.logger.warning(gh_msg)
                 failed_msgs.append(gh_msg)
             continue
-
         if uploaded and uploaded.filename:
             ext = Path(uploaded.filename).suffix.lower()
             if ext in ALLOWED_IMAGE_EXTS:
@@ -678,7 +659,6 @@ def save_hero_slider():
                         failed_msgs.append(gh_msg)
             except ValueError:
                 pass
-
     if failed_msgs:
         flash("Hero slider saved locally, but GitHub sync had issues: " + " | ".join(failed_msgs), "warning")
     elif synced_count:
@@ -755,7 +735,6 @@ def edit_trek(trek_id: int):
     region = request.form.get("region", t.region).strip()
     category_type = request.form.get("category_type", getattr(t, "category_type", "Trek")).strip() or "Trek"
     sync_warnings: list[str] = []
-
     t.title = title
     t.region = region
     t.category_type = category_type
@@ -766,7 +745,6 @@ def edit_trek(trek_id: int):
     t.summary = request.form.get("summary", t.summary).strip()
     t.itinerary = request.form.get("itinerary", t.itinerary or "").strip()
     t.inclusions = request.form.get("inclusions", t.inclusions or "").strip()
-
     uploaded = request.files.get("photo")
     manual_url = request.form.get("image_url", "").strip()
     if uploaded and uploaded.filename:
@@ -775,7 +753,6 @@ def edit_trek(trek_id: int):
         t.image_url = _sanitize_url(manual_url) or t.image_url
     elif not getattr(t, "image_url", None):
         t.image_url = _auto_pick_photo(title, region, category_type)
-
     if request.form.get("clear_gallery") == "1":
         t.gallery_images = ""
     else:
@@ -788,7 +765,6 @@ def edit_trek(trek_id: int):
             include_primary=not has_existing_gallery,
             sync_warnings=sync_warnings,
         )
-
     db.session.commit()
     if sync_warnings:
         flash("Trek updated, but uploaded photo(s) were not synced to GitHub: " + " | ".join(sync_warnings), "warning")
@@ -936,7 +912,6 @@ def admin_ai_generate_code():
     hint_file = str(payload.get("target_file", "")).strip()
     if not instruction:
         return jsonify({"error": "Please enter what you want the AI to change."}), 400
-
     project_context = _build_project_context()
     prompt = (
         "You are assisting the site admin with full control over the outer main page "
@@ -956,7 +931,6 @@ def admin_ai_generate_code():
     except Exception as ai_exc:
         current_app.logger.exception("All AI models failed during code generation")
         return jsonify({"error": f"AI generation failed: {ai_exc}"}), 500
-
     summary, blocks = _parse_ai_blocks(raw_out, hint_file or "templates/index.html")
     return jsonify({
         "summary": summary,
@@ -981,7 +955,6 @@ def admin_ai_apply_code():
         if not code_to_apply.strip():
             return jsonify({"error": "No code block provided to apply."}), 400
         blocks_payload = [{"target_file": target_file, "mode": mode, "code": code_to_apply}]
-
     applied_messages: list[str] = []
     backup_dir = _project_root() / "instance" / "ai_backups"
     try:
@@ -993,30 +966,25 @@ def admin_ai_apply_code():
             mode = str(blk.get("mode", "replace_file")).strip()
             if not code_to_apply.strip():
                 continue
-
             file_path = _safe_target_file(target_file)
             file_path.parent.mkdir(parents=True, exist_ok=True)
             existing = file_path.read_text(encoding="utf-8", errors="replace") if file_path.exists() else ""
-
             if existing:
                 backup_dir.mkdir(parents=True, exist_ok=True)
                 clean_rel_safe = file_path.relative_to(_project_root()).as_posix().replace("/", "__")
                 (backup_dir / f"{int(time.time())}_{clean_rel_safe}.bak").write_text(existing, encoding="utf-8")
-
             if mode == "replace_file":
                 updated = code_to_apply
             elif mode == "append_before_body" and re.search(r"</body>", existing, flags=re.IGNORECASE):
                 updated = re.sub(r"(</body>)", code_to_apply + "\n\\1", existing, count=1, flags=re.IGNORECASE)
             else:
                 updated = existing + ("\n" if existing and not existing.endswith("\n") else "") + code_to_apply + "\n"
-
             file_path.write_text(updated, encoding="utf-8")
             clean_rel = file_path.relative_to(_project_root()).as_posix()
             gh_ok, gh_msg = _commit_file_to_github(clean_rel, updated, f"Admin AI multi-block apply: {clean_rel}")
             if not gh_ok:
                 current_app.logger.warning(gh_msg)
             applied_messages.append(f"{clean_rel} ({mode}) -> {gh_msg}")
-
         if not applied_messages:
             return jsonify({"error": "Nothing to apply."}), 400
         return jsonify({"status": "applied", "message": " | ".join(applied_messages)})
