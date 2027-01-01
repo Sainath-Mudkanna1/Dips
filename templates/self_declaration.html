@@ -23,14 +23,20 @@
     color: #fff;
     border: none;
     border-radius: 6px;
-    padding: 10px 18px;
-    font-size: 13px;
-    font-weight: 600;
+    padding: 11px 18px;
+    font-size: 13.5px;
+    font-weight: 700;
     cursor: pointer;
     text-decoration: none;
+    transition: background 0.15s ease, opacity 0.15s ease;
   }
 
-  .btn-gold:hover { background: #ab6b16; }
+  .btn-gold:hover:not(:disabled) { background: #ab6b16; }
+
+  .btn-gold:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 
   .btn-outline {
     background: #fff;
@@ -45,7 +51,7 @@
 
   /* ---------- Simple Single-Column Form ---------- */
   .decl-form-card {
-    max-width: 580px;
+    max-width: 620px;
     margin: 0 auto;
     background: #ffffff;
     border: 1px solid #e5e7eb;
@@ -59,6 +65,17 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+
+  .form-section-title {
+    margin: 12px 0 2px;
+    padding-top: 14px;
+    border-top: 1px solid #e5e7eb;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #0f2537;
   }
 
   .decl-field label {
@@ -79,12 +96,43 @@
     font-size: 13px;
     font-family: inherit;
     box-sizing: border-box;
+    background: #fff;
+  }
+
+  .decl-field input:focus,
+  .decl-field select:focus,
+  .decl-field textarea:focus {
+    outline: none;
+    border-color: #c98224;
+    box-shadow: 0 0 0 3px rgba(201, 130, 36, 0.14);
   }
 
   .decl-hint {
     font-size: 11px;
     color: #6b7280;
     margin-top: 4px;
+  }
+
+  .preview-box {
+    margin-top: 8px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 1px dashed #d1d5db;
+    border-radius: 6px;
+    background: #f9fafb;
+    font-size: 12px;
+    color: #374151;
+  }
+
+  .preview-box img {
+    max-height: 64px;
+    max-width: 96px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
   }
 
   .decl-err {
@@ -97,13 +145,85 @@
     margin-bottom: 14px;
   }
 
-  .form-section-title {
-    margin: 10px 0 0;
-    padding-top: 12px;
-    border-top: 1px solid #e5e7eb;
+  /* ---------- Pre-Submit Condition & Summary Box ---------- */
+  .condition-box {
+    margin-top: 10px;
+    background: #f9fafb;
+    border: 1.5px solid #0f2537;
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .condition-box-title {
+    margin: 0 0 8px;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 800;
     color: #0f2537;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+
+  .summary-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top;
+  }
+
+  .summary-table td:first-child {
+    width: 38%;
+    font-weight: 700;
+    color: #4b5563;
+  }
+
+  .summary-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .terms-scroll {
+    max-height: 190px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 10px 12px 10px 26px;
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #374151;
+  }
+
+  .terms-scroll li {
+    margin-bottom: 6px;
+  }
+
+  .agree-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    font-weight: 600;
+    color: #0f2537;
+    cursor: pointer;
+  }
+
+  .agree-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: #c98224;
+    flex-shrink: 0;
+    cursor: pointer;
   }
 
   /* ---------- Printable 2-Page Formal Document ---------- */
@@ -121,7 +241,6 @@
     line-height: 1.55;
   }
 
-  /* Subtle background watermark */
   .doc-page::before {
     content: "";
     position: absolute;
@@ -297,7 +416,6 @@
     text-align: justify;
   }
 
-  /* ---------- Exact A4 Print Rules ---------- */
   @media print {
     @page {
       size: A4 portrait;
@@ -500,24 +618,26 @@
 
   {% else %}
     <!-- ================= SIMPLE ONE-BELOW-ONE FORM ================= -->
-    <div class="decl-actions" style="max-width:580px;margin:0 auto 14px;">
+    <div class="decl-actions" style="max-width:620px;margin:0 auto 14px;">
       <a href="{{ url_for('main.booking_receipt', booking_id=booking.id) }}" class="btn-outline">&larr; Back to Receipt #{{ booking.id }}</a>
     </div>
 
     <div class="decl-form-card">
       <h2 style="margin:0 0 6px;">Self-Declaration Details</h2>
       <p style="margin:0 0 18px;font-size:13px;color:#6b7280;">
-        Fill in your details below to generate the printable 2-page <strong>{{ brand }}</strong> Declaration &amp; Indemnity Form.
+        Complete each field below, review the full declaration &amp; indemnity summary, and accept the terms to generate your printable form.
       </p>
 
       {% if error %}
       <div class="decl-err">{{ error }}</div>
       {% endif %}
 
-      <form method="post" enctype="multipart/form-data" class="decl-form-stack">
+      <form id="declForm" method="post" enctype="multipart/form-data" class="decl-form-stack">
         {% if csrf_token is defined %}
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% endif %}
+
+        <div class="form-section-title" style="margin-top:0;padding-top:0;border-top:none;">1. Participant Details</div>
 
         <div class="decl-field">
           <label for="full_name">Full Name</label>
@@ -535,7 +655,7 @@
 
         <div class="decl-field">
           <label for="phone">Mobile Number (10 digits)</label>
-          <input id="phone" name="phone" value="{{ form_data.phone }}" maxlength="10" required>
+          <input id="phone" name="phone" value="{{ form_data.phone }}" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required>
         </div>
 
         <div class="decl-field">
@@ -548,7 +668,7 @@
           <input id="place" name="place" value="{{ form_data.place or '' }}" placeholder="e.g., Pune" required>
         </div>
 
-        <div class="form-section-title">Emergency Contact (Family Member)</div>
+        <div class="form-section-title">2. Emergency Contact (Family Member)</div>
 
         <div class="decl-field">
           <label for="emergency_name">Emergency Contact Name</label>
@@ -562,28 +682,123 @@
 
         <div class="decl-field">
           <label for="emergency_phone">Emergency Contact Phone (10 digits)</label>
-          <input id="emergency_phone" name="emergency_phone" value="{{ form_data.emergency_phone or '' }}" maxlength="10" required>
+          <input id="emergency_phone" name="emergency_phone" value="{{ form_data.emergency_phone or '' }}" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required>
         </div>
 
-        <div class="form-section-title">Uploads</div>
+        <div class="form-section-title">3. Uploads</div>
 
         <div class="decl-field">
           <label for="passport_photo">Passport-Size Photo</label>
           <input id="passport_photo" name="passport_photo" type="file" accept=".jpg,.jpeg,.png,.webp" {% if not decl %}required{% endif %}>
           <div class="decl-hint">JPG/PNG/WEBP, max 512 KB (auto-compressed to ~240&times;300 px)</div>
+          <div id="photoPreview" class="preview-box" {% if decl and decl.passport_photo %}style="display:flex;"{% endif %}>
+            <img id="photoPreviewImg" src="{{ decl.passport_photo if decl else '' }}" alt="Passport preview">
+            <span id="photoPreviewName">{{ "Saved passport photo on file" if decl else "" }}</span>
+          </div>
         </div>
 
         <div class="decl-field">
           <label for="signature_photo">Signature Image</label>
           <input id="signature_photo" name="signature_photo" type="file" accept=".jpg,.jpeg,.png,.webp" {% if not decl %}required{% endif %}>
           <div class="decl-hint">Clear ink signature on white paper, max 512 KB</div>
+          <div id="signPreview" class="preview-box" {% if decl and decl.signature_photo %}style="display:flex;"{% endif %}>
+            <img id="signPreviewImg" src="{{ decl.signature_photo if decl else '' }}" alt="Signature preview">
+            <span id="signPreviewName">{{ "Saved signature on file" if decl else "" }}</span>
+          </div>
+        </div>
+
+        <div class="form-section-title">4. Declaration &amp; Indemnity Condition</div>
+
+        <div class="condition-box">
+          <div class="condition-box-title">Mandatory Confirmation Before Generating</div>
+
+          <table class="summary-table">
+            <tr><td>Booking &amp; Trek</td><td>#{{ booking.id }} &mdash; {{ trek.title }} ({{ batch.start_date if batch else "Flexible / Assigned" }})</td></tr>
+            <tr><td>Participant Name</td><td id="sumName">{{ form_data.full_name or "&mdash;" }}</td></tr>
+            <tr><td>Blood Group</td><td id="sumBlood">{{ form_data.blood_group or "&mdash;" }}</td></tr>
+            <tr><td>Mobile Number</td><td id="sumPhone">{{ form_data.phone or "&mdash;" }}</td></tr>
+            <tr><td>Address</td><td id="sumAddress">{{ form_data.address or "&mdash;" }}</td></tr>
+            <tr><td>Place</td><td id="sumPlace">{{ form_data.place or "&mdash;" }}</td></tr>
+            <tr><td>Emergency Contact</td><td id="sumEmerg">{{ form_data.emergency_name or "&mdash;" }} ({{ form_data.emergency_relation or "&mdash;" }}) &mdash; {{ form_data.emergency_phone or "&mdash;" }}</td></tr>
+            <tr><td>Passport Photo</td><td id="sumPhoto">{{ "Saved photo on file" if decl else "Not selected" }}</td></tr>
+            <tr><td>Signature</td><td id="sumSign">{{ "Saved signature on file" if decl else "Not selected" }}</td></tr>
+          </table>
+
+          <ol class="terms-scroll">
+            <li>I confirm I am physically and mentally fit for <strong>{{ trek.title }}</strong>, my participation is voluntary, and I assume financial responsibility for injury, illness, accident, or property loss.</li>
+            <li>I accept full responsibility for any pre-existing medical condition, omissions, or errors in my declaration to <strong>{{ brand }}</strong>.</li>
+            <li>Weather changes, force majeure, or cancellations due to bad weather/disasters do not qualify for refunds.</li>
+            <li><strong>{{ brand }}</strong> staff may terminate participation for unsafe/distressing conduct at the participant's own cost.</li>
+            <li>Early exit or evacuation expenses are borne by the participant; medical emergencies on the trail are the participant's financial responsibility.</li>
+            <li>I agree to the <strong>Disclaimer</strong> and <strong>Green Pledge</strong> (no littering; carry all waste back).</li>
+          </ol>
+
+          <label class="agree-label" for="acceptAllConditions">
+            <input id="acceptAllConditions" type="checkbox" required>
+            <span>
+              I confirm that <strong>all details, emergency contacts, passport photo, and signature shown above are accurate</strong>, and I unconditionally accept the <strong>{{ brand }}</strong> Declaration, Indemnity Clause, Disclaimer, and Green Pledge.
+            </span>
+          </label>
         </div>
 
         <div style="margin-top:8px;">
-          <button type="submit" class="btn-gold" style="width:100%;">Generate Downloadable Self-Declaration</button>
+          <button id="generateBtn" type="submit" class="btn-gold" style="width:100%;" disabled>
+            Generate Downloadable Self-Declaration
+          </button>
         </div>
       </form>
     </div>
+
+    <script>
+      (function () {
+        const checkbox = document.getElementById("acceptAllConditions");
+        const submitBtn = document.getElementById("generateBtn");
+        const byId = (id) => document.getElementById(id);
+
+        function syncSummary() {
+          const nameVal = (byId("full_name").value || "").trim();
+          byId("sumName").textContent = nameVal ? nameVal.toUpperCase() : "—";
+          byId("sumBlood").textContent = byId("blood_group").value || "—";
+          byId("sumPhone").textContent = (byId("phone").value || "").trim() || "—";
+          byId("sumAddress").textContent = (byId("address").value || "").trim() || "—";
+          byId("sumPlace").textContent = (byId("place").value || "").trim() || "—";
+
+          const eName = (byId("emergency_name").value || "").trim() || "—";
+          const eRel = (byId("emergency_relation").value || "").trim() || "—";
+          const ePhone = (byId("emergency_phone").value || "").trim() || "—";
+          byId("sumEmerg").textContent = `${eName} (${eRel}) — ${ePhone}`;
+        }
+
+        function bindPreview(inputId, boxId, imgId, nameId, sumId) {
+          const input = byId(inputId);
+          input.addEventListener("change", function () {
+            const file = this.files && this.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              byId(imgId).src = e.target.result;
+              byId(nameId).textContent = file.name;
+              byId(boxId).style.display = "flex";
+            };
+            reader.readAsDataURL(file);
+            byId(sumId).textContent = file.name;
+          });
+        }
+
+        ["full_name", "blood_group", "phone", "address", "place", "emergency_name", "emergency_relation", "emergency_phone"]
+          .forEach((id) => byId(id).addEventListener("input", syncSummary));
+
+        bindPreview("passport_photo", "photoPreview", "photoPreviewImg", "photoPreviewName", "sumPhoto");
+        bindPreview("signature_photo", "signPreview", "signPreviewImg", "signPreviewName", "sumSign");
+
+        checkbox.addEventListener("change", function () {
+          submitBtn.disabled = !checkbox.checked;
+        });
+
+        syncSummary();
+        submitBtn.disabled = !checkbox.checked;
+      })();
+    </script>
   {% endif %}
 </div>
 {% endblock %}
