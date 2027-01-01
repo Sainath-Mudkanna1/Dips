@@ -380,18 +380,20 @@ def _fetch_recent_otp_logs(limit: int = 40) -> list[dict]:
         db.session.rollback()
         return []
 def _fetch_self_declarations(limit: int = 200) -> list[dict]:
+    booking_tbl = globals().get("Booking").__tablename__ if "Booking" in globals() else "booking"
+    trek_tbl = globals().get("Trek").__tablename__ if "Trek" in globals() else "trek"
     try:
         rows = db.session.execute(
             text(
-                """
+                f"""
                 SELECT sd.booking_id, sd.full_name, sd.address, sd.phone, sd.blood_group,
                        sd.place, sd.emergency_name, sd.emergency_relation, sd.emergency_phone,
                        sd.passport_photo, sd.signature_photo, sd.submitted_on,
-                       b.trekker_email, b.status AS booking_status, b.trek_id,
+                       b.id AS matched_booking_id, b.trek_id,
                        t.title AS trek_title
                 FROM self_declaration sd
-                LEFT JOIN bookings b ON b.id = sd.booking_id
-                LEFT JOIN treks t ON t.id = b.trek_id
+                LEFT JOIN {booking_tbl} b ON b.id = sd.booking_id
+                LEFT JOIN {trek_tbl} t ON t.id = b.trek_id
                 ORDER BY sd.booking_id DESC
                 LIMIT :lim
                 """
@@ -399,10 +401,10 @@ def _fetch_self_declarations(limit: int = 200) -> list[dict]:
             {"lim": int(limit)},
         ).mappings().all()
         return [dict(r) for r in rows]
-    except Exception:
+    except Exception as exc:
+        current_app.logger.exception("Failed fetching self declarations: %s", exc)
         db.session.rollback()
         return []
-
 
 def _strip_code_fences(text_val: str) -> str:
     cleaned = (text_val or "").strip()
