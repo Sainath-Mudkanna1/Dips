@@ -1,24 +1,126 @@
 ﻿{% extends "base.html" %}
 {% block title %}Booking Receipt #{{ booking.id }} - {{ brand }}{% endblock %}
 {% block content %}
-  <div class="card" style="max-width:640px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-      <h2 style="margin:0;">Booking Receipt #{{ booking.id }}</h2>
-      <button type="button" onclick="window.print()">Print Receipt</button>
+<style>
+  .receipt-shell { max-width: 720px; margin: 28px auto 48px; padding: 0 16px; }
+  .receipt-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .receipt-btn-primary { background: #c98224; color: #ffffff; border: none; border-radius: 6px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .receipt-btn-primary:hover { background: #ab6b16; }
+  .receipt-links { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .receipt-links a { text-decoration: none; font-size: 13px; font-weight: 600; color: #0f2537; }
+  .receipt-links a:hover { color: #c98224; }
+  .receipt-links a.decl-cta { background: #0f2537; color: #ffffff; padding: 8px 13px; border-radius: 6px; }
+  .receipt-paper { background: #ffffff; border: 1px solid #e5e7eb; border-top: 4px solid #c98224; border-radius: 10px; padding: 32px; color: #0f2537; box-shadow: 0 6px 20px rgba(15, 37, 55, 0.06); }
+  .receipt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid #e5e7eb; margin-bottom: 22px; }
+  .receipt-brand { display: flex; align-items: center; gap: 12px; }
+  .receipt-brand img { height: 44px; width: auto; object-fit: contain; border-radius: 6px; }
+  .receipt-brand-name { font-size: 20px; font-weight: 800; color: #0f2537; line-height: 1.1; }
+  .receipt-brand-sub { font-size: 10px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #c98224; margin-top: 3px; }
+  .receipt-meta-right { text-align: right; }
+  .receipt-meta-right h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: #0f2537; }
+  .receipt-status { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+  .receipt-status.status-warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+  .receipt-status.status-bad { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+  .receipt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 22px; }
+  .receipt-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; }
+  .receipt-box h3 { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6b7280; }
+  .receipt-kv { margin: 0 0 6px; font-size: 13px; line-height: 1.5; }
+  .receipt-kv:last-child { margin-bottom: 0; }
+  .receipt-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
+  .receipt-table th, .receipt-table td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #e5e7eb; }
+  .receipt-table th { background: #f3f4f6; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #4b5563; }
+  .receipt-table .amt { text-align: right; white-space: nowrap; }
+  .receipt-total-row td { font-size: 15px; font-weight: 700; color: #0f2537; background: #f9fafb; border-top: 2px solid #0f2537; border-bottom: none; }
+  .receipt-foot { padding-top: 16px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #6b7280; line-height: 1.6; text-align: center; }
+  @media (max-width: 600px) {
+    .receipt-paper { padding: 20px; }
+    .receipt-grid { grid-template-columns: 1fr; }
+    .receipt-meta-right { text-align: left; }
+  }
+  @media print {
+    @page { size: A4 portrait; margin: 12mm; }
+    header, nav, footer, .no-print, .receipt-actions { display: none !important; }
+    body { background: #ffffff !important; }
+    .receipt-shell { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+    .receipt-paper { border: 1px solid #d1d5db !important; box-shadow: none !important; border-radius: 0 !important; padding: 20px !important; page-break-inside: avoid; break-inside: avoid; }
+    .receipt-box, .receipt-table th, .receipt-total-row td, .receipt-status { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+</style>
+{% set st = (booking.status or '') | upper %}
+<div class="receipt-shell">
+  <div class="receipt-actions no-print">
+    <div class="receipt-links">
+      <a href="/my-bookings">&larr; Manage Bookings</a>
+      <a href="/">Back to Catalog</a>
+      <a href="{{ url_for('main.self_declaration', booking_id=booking.id) }}" class="decl-cta">Self-Declaration Form &rarr;</a>
     </div>
-    <hr style="border:none; border-top:1px solid #e5e7eb; margin:14px 0;" />
-    <p><strong>Trek:</strong> {{ trek.title }} ({{ trek.region }})</p>
-    <p><strong>Departure Batch:</strong> {{ batch.start_date if batch else "Flexible / Assigned" }}</p>
-    <p><strong>Trekker Name:</strong> {{ booking.trekker_name }}</p>
-    <p><strong>Phone:</strong> {{ booking.trekker_phone }}</p>
-    <p><strong>Amount:</strong> &#8377;{{ trek.price_inr }}</p>
-    <p><strong>Status:</strong> <strong>{{ booking.status }}</strong></p>
-    {% if booking.razorpay_order_id %}
-      <p class="meta"><strong>Order Ref:</strong> {{ booking.razorpay_order_id }}</p>
-    {% endif %}
-    <div style="margin-top:16px; display:flex; gap:14px; flex-wrap:wrap;">
-      <a href="/my-bookings" style="text-decoration:none; font-weight:600; color:#0f766e;">Manage Bookings</a>
-      <a href="/" style="text-decoration:none; font-weight:600; color:#0f766e;">Back to Catalog</a>
-    </div>
+    <button type="button" class="receipt-btn-primary" onclick="window.print()">Print / Save PDF</button>
   </div>
+  <article class="receipt-paper">
+    <div class="receipt-head">
+      <div class="receipt-brand">
+        <img src="{{ url_for('static', filename='logo.jpg') }}" alt="{{ brand }} logo">
+        <div>
+          <div class="receipt-brand-name">Himyagiri</div>
+          <div class="receipt-brand-sub">VENTURES</div>
+        </div>
+      </div>
+      <div class="receipt-meta-right">
+        <h2>Booking Receipt #{{ booking.id }}</h2>
+        <span class="receipt-status {% if st in ['CANCELLED', 'FAILED'] %}status-bad{% elif st in ['PENDING', 'ORDER_CREATED'] %}status-warn{% endif %}">
+          {{ booking.status }}
+        </span>
+      </div>
+    </div>
+    <div class="receipt-grid">
+      <div class="receipt-box">
+        <h3>Trekker Details</h3>
+        <p class="receipt-kv"><strong>Name:</strong> {{ booking.trekker_name }}</p>
+        <p class="receipt-kv"><strong>Phone:</strong> {{ booking.trekker_phone }}</p>
+        {% if booking.trekker_email %}
+        <p class="receipt-kv"><strong>Email:</strong> {{ booking.trekker_email }}</p>
+        {% endif %}
+      </div>
+      <div class="receipt-box">
+        <h3>Expedition Details</h3>
+        <p class="receipt-kv"><strong>Trek / Trip:</strong> {{ trek.title }}</p>
+        <p class="receipt-kv"><strong>Region:</strong> {{ trek.region }}</p>
+        <p class="receipt-kv"><strong>Departure Batch:</strong> {{ batch.start_date if batch else "Flexible / Assigned" }}</p>
+      </div>
+    </div>
+    <table class="receipt-table">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>Duration</th>
+          <th class="amt">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <strong>{{ trek.title }}</strong><br>
+            <small style="color:#6b7280;">{{ trek.region }} &bull; Batch: {{ batch.start_date if batch else "Flexible / Assigned" }}</small>
+          </td>
+          <td>{{ trek.duration_days }} Days</td>
+          <td class="amt">&#8377;{{ trek.price_inr }}</td>
+        </tr>
+        <tr class="receipt-total-row">
+          <td colspan="2">Total Amount</td>
+          <td class="amt">&#8377;{{ trek.price_inr }}</td>
+        </tr>
+      </tbody>
+    </table>
+    {% if booking.razorpay_order_id %}
+    <div class="receipt-box" style="margin-bottom:20px;">
+      <h3>Payment Reference</h3>
+      <p class="receipt-kv"><strong>Order Ref:</strong> {{ booking.razorpay_order_id }}</p>
+    </div>
+    {% endif %}
+    <div class="receipt-foot">
+      This is a computer-generated booking receipt from <strong>{{ brand }}</strong>.<br>
+      For support or changes, contact <strong>hello@himyagiriventures.com</strong> or <strong>+91 73874 14202</strong>.
+    </div>
+  </article>
+</div>
 {% endblock %}

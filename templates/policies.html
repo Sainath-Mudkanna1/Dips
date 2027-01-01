@@ -1,28 +1,253 @@
 ﻿{% extends "base.html" %}
 {% block title %}Policies &amp; Readiness - {{ brand }}{% endblock %}
 {% block content %}
-  <div class="card" style="margin-bottom:20px;">
-    <h2 style="margin-top:0;">{{ brand }} &mdash; Trek Policies &amp; Readiness</h2>
-    <p class="meta" style="margin:0;">Review batch seat rules, cancellations, altitude safety expectations, and gear essentials before booking.</p>
+<style>
+  .policies-shell {
+    max-width: 960px;
+    margin: 28px auto 52px;
+    padding: 0 16px;
+    color: #0f2537;
+  }
+
+  .policies-hero {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-top: 4px solid #c98224;
+    border-radius: 10px;
+    padding: 28px 30px;
+    margin-bottom: 22px;
+    box-shadow: 0 6px 20px rgba(15, 37, 55, 0.05);
+  }
+
+  .policies-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #c98224;
+    margin: 0 0 6px;
+  }
+
+  .policies-hero h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 800;
+    color: #0f2537;
+  }
+
+  .policies-hero p {
+    margin: 0;
+    font-size: 14px;
+    color: #4b5563;
+    line-height: 1.6;
+    max-width: 720px;
+  }
+
+  .policies-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-bottom: 22px;
+  }
+
+  .policy-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 24px 26px;
+    box-shadow: 0 4px 14px rgba(15, 37, 55, 0.04);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .policy-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .policy-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #b45309;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .policy-card h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f2537;
+  }
+
+  .policy-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 12px;
+  }
+
+  .policy-list li {
+    position: relative;
+    padding-left: 18px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #374151;
+  }
+
+  .policy-list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #c98224;
+  }
+
+  .policy-list code {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .policies-footer-bar {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 18px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #4b5563;
+  }
+
+  .policies-footer-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn-policy-primary {
+    background: #c98224;
+    color: #ffffff;
+    text-decoration: none;
+    padding: 9px 15px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .btn-policy-primary:hover {
+    background: #ab6b16;
+  }
+
+  .btn-policy-secondary {
+    background: #ffffff;
+    color: #0f2537;
+    border: 1px solid #d1d5db;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .btn-policy-secondary:hover {
+    border-color: #0f2537;
+  }
+
+  @media (max-width: 720px) {
+    .policies-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .policies-hero,
+    .policy-card {
+      padding: 20px;
+    }
+  }
+</style>
+
+<div class="policies-shell">
+  <!-- Header Banner -->
+  <section class="policies-hero">
+    <p class="policies-eyebrow">{{ brand }}</p>
+    <h2>Trek Policies &amp; Readiness</h2>
+    <p>
+      Review batch seat rules, cancellation guidelines, altitude safety expectations,
+      and gear essentials before confirming your booking.
+    </p>
+  </section>
+
+  <!-- Two-Column Policy Grid -->
+  <div class="policies-grid">
+    <!-- Bookings & Cancellations -->
+    <section class="policy-card">
+      <div class="policy-card-header">
+        <span class="policy-badge" aria-hidden="true">1</span>
+        <h3>Bookings, Seats &amp; Cancellations</h3>
+      </div>
+      <ul class="policy-list">
+        <li>
+          <strong>Instant Seat Hold:</strong> Selecting a departure batch reserves a seat immediately upon order creation.
+        </li>
+        <li>
+          <strong>Cancellations &amp; Seat Release:</strong> Cancelling a booking on <strong>My Bookings</strong> marks its status as <code>CANCELLED</code> and restores the batch seat once.
+        </li>
+        <li>
+          <strong>Check-in Documentation:</strong> Keep your booking ID and receipt handy for trek check-in and support lookups.
+        </li>
+      </ul>
+    </section>
+
+    <!-- Altitude & Trail Readiness -->
+    <section class="policy-card">
+      <div class="policy-card-header">
+        <span class="policy-badge" aria-hidden="true">2</span>
+        <h3>Altitude &amp; Trail Readiness</h3>
+      </div>
+      <ul class="policy-list">
+        <li>
+          <strong>Acclimatization &amp; Health:</strong> Follow gradual ascent pacing and report headache, dizziness, or breathlessness early to your trek leader.
+        </li>
+        <li>
+          <strong>Essential Gear:</strong> Bring layered thermal clothing, sturdy grip footwear, hydration bottles, and personal medicines.
+        </li>
+        <li>
+          <strong>Safety Protocols:</strong> Respect mountain weather updates and follow all trek-leader route decisions.
+        </li>
+      </ul>
+    </section>
   </div>
 
-  <div style="display:grid; gap:18px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));">
-    <div class="card">
-      <h3 style="margin-top:0;">Bookings, Seats &amp; Cancellations</h3>
-      <ul style="padding-left:18px; margin:0;">
-        <li style="margin-bottom:6px;">Selecting a departure batch reserves a seat immediately upon order creation.</li>
-        <li style="margin-bottom:6px;">Cancelling a booking on <strong>My Bookings</strong> marks it <code>CANCELLED</code> and restores the batch seat once.</li>
-        <li style="margin-bottom:6px;">Keep your booking ID and receipt handy for check-in and support lookup.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0;">Altitude &amp; Trail Readiness</h3>
-      <ul style="padding-left:18px; margin:0;">
-        <li style="margin-bottom:6px;">Follow gradual ascent pacing and report headache, dizziness, or breathlessness early.</li>
-        <li style="margin-bottom:6px;">Bring layered thermal clothing, sturdy grip footwear, hydration bottles, and personal medicines.</li>
-        <li style="margin-bottom:6px;">Respect mountain weather updates and follow trek-leader route decisions.</li>
-      </ul>
+  <!-- Helpful Action Footer -->
+  <div class="policies-footer-bar">
+    <span>Have questions about fitness, packing, or cancellations?</span>
+    <div class="policies-footer-actions">
+      <a href="/faq" class="btn-policy-secondary">Read FAQs</a>
+      <a href="/my-bookings" class="btn-policy-primary">Manage My Bookings</a>
     </div>
   </div>
+</div>
 {% endblock %}

@@ -1,10 +1,14 @@
+import base64
 import csv
+from datetime import datetime
 import io
 import os
 import re
+from zoneinfo import ZoneInfo
 
 from flask import Blueprint, Response, current_app, render_template, request, jsonify, redirect, url_for, session
 import razorpay
+from sqlalchemy import text
 
 from models import FAQ, db, Trek, Batch, Booking
 from otp_api import verify_email_otp_challenge
@@ -12,6 +16,8 @@ from otp_api import verify_email_otp_challenge
 main_bp = Blueprint("main", __name__)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+ALLOWED_IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+MAX_RAW_UPLOAD_BYTES = 512 * 1024  # 512 KB upload cap
 
 
 def get_rzp():
@@ -31,6 +37,142 @@ def is_admin_authorized():
         return True
     provided = request.args.get("key") or request.form.get("admin_key") or request.headers.get("X-Admin-Key") or ""
     return provided == expected_key
+
+
+def _ensure_declaration_table():
+    try:
+        db.session.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS self_declaration (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    booking_id INTEGER NOT NULL UNIQUE,
+                    full_name VARCHAR(160) NOT NULL,
+                    address TEXT NOT NULL,
+                    phone VARCHAR(20) NOT NULL,
+                    blood_group VARCHAR(10) NOT NULL,
+                    passport_photo TEXT NOT NULL,
+                    signature_photo TEXT NOT NULL,
+                    submitted_on VARCHAR(64) NOT NULL
+                )
+                """
+            )
+        )
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        try:
+            db.session.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS self_declaration (
+                        id SERIAL PRIMARY KEY,
+                        booking_id INTEGER NOT NULL UNIQUE,
+                        full_name VARCHAR(160) NOT NULL,
+                        address TEXT NOT NULL,
+                        phone VARCHAR(20) NOT NULL,
+                        blood_group VARCHAR(10) NOT NULL,
+                        passport_photo TEXT NOT NULL,
+                        signature_photo TEXT NOT NULL,
+                        submitted_on VARCHAR(64) NOT NULL
+                    )
+                    """
+                )
+            )
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+
+def _load_declaration(booking_id: int):
+    _ensure_declaration_table()
+    try:
+        row = db.session.execute(
+            text(
+                """
+                SELECT booking_id, full_name, address, phone, blood_group,
+                       passport_photo, signature_photo, submitted_on
+                FROM self_declaration
+                WHERE booking_id = :bid
+                """
+            ),
+            {"bid": booking_id},
+        ).mappings().first()
+        return dict(row) if row else None
+    except Exception:
+        db.session.rollback()
+        return None
+
+
+def _save_declaration(payload: dict):
+    _ensure_declaration_table()
+    existing = _load_declaration(payload["booking_id"])
+    if existing:
+        db.session.execute(
+            text(
+                """
+                UPDATE self_declaration
+                SET full_name = :full_name,
+                    address = :address,
+                    phone = :phone,
+                    blood_group = :blood_group,
+                    passport_photo = :passport_photo,
+                    signature_photo = :signature_photo,
+                    submitted_on = :submitted_on
+                WHERE booking_id = :booking_id
+                """
+            ),
+            payload,
+        )
+    else:
+        db.session.execute(
+            text(
+                """
+                INSERT INTO self_declaration (
+                    booking_id, full_name, address, phone, blood_group,
+                    passport_photo, signature_photo, submitted_on
+                ) VALUES (
+                    :booking_id, :full_name, :address, :phone, :blood_group,
+                    :passport_photo, :signature_photo, :submitted_on
+                )
+                """
+            ),
+            payload,
+        )
+    db.session.commit()
+
+
+def _compress_image_to_data_uri(file_storage, max_size, quality=68):
+    if not file_storage or not file_storage.filename:
+        return None, "Please upload both passport-size photo and signature."
+    ext = os.path.splitext(file_storage.filename)[1].lower()
+    if ext not in ALLOWED_IMG_EXTS:
+        return None, "Only JPG, JPEG, PNG, or WEBP images are allowed."
+
+    raw = file_storage.read()
+    if not raw or len(raw) > MAX_RAW_UPLOAD_BYTES:
+        return None, "Each image must be 512 KB or smaller."
+
+    try:
+        from PIL import Image, ImageOps
+        img = Image.open(io.BytesIO(raw))
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ("RGBA", "LA", "P"):
+            bg = Image.new("RGB", img.size, (255, 255, 255))
+            rgba = img.convert("RGBA")
+            bg.paste(rgba, mask=rgba.split()[-1])
+            img = bg
+        else:
+            img = img.convert("RGB")
+        img.thumbnail(max_size, Image.Resampling.LANCZOS)
+        out = io.BytesIO()
+        img.save(out, format="JPEG", quality=quality, optimize=True)
+        b64 = base64.b64encode(out.getvalue()).decode("ascii")
+        return f"data:image/jpeg;base64,{b64}", None
+    except Exception:
+        mime = "image/png" if ext == ".png" else "image/jpeg"
+        b64 = base64.b64encode(raw).decode("ascii")
+        return f"data:{mime};base64,{b64}", None
 
 
 @main_bp.route("/")
@@ -81,13 +223,11 @@ def book_trek(trek_id):
     trek = db.get_or_404(Trek, trek_id)
     days = [line.strip() for line in trek.itinerary.splitlines() if line.strip()]
     _, rzp_id = get_rzp()
-
     name = (request.form.get("trekker_name") or "").strip()
     phone = "".join(ch for ch in (request.form.get("trekker_phone") or "") if ch.isdigit())
     email = (request.form.get("trekker_email") or "").strip().lower()
     otp = "".join(ch for ch in (request.form.get("otp") or "") if ch.isdigit())
     batch_id = int(request.form["batch_id"]) if request.form.get("batch_id") else None
-
     if not name or len(phone) != 10 or not EMAIL_RE.fullmatch(email):
         return render_template(
             "trek_detail.html",
@@ -97,7 +237,6 @@ def book_trek(trek_id):
             rzp_key_id=rzp_id,
             otp_error="Please enter your full name, a valid 10-digit mobile number, and a valid email address.",
         ), 400
-
     ok, err = verify_email_otp_challenge(email, otp, "booking")
     if not ok:
         return render_template(
@@ -108,7 +247,6 @@ def book_trek(trek_id):
             rzp_key_id=rzp_id,
             otp_error=err,
         ), 401
-
     batch = db.session.get(Batch, batch_id) if batch_id else None
     if batch and batch.seats_left <= 0:
         return render_template(
@@ -119,7 +257,6 @@ def book_trek(trek_id):
             rzp_key_id=rzp_id,
             otp_error="Selected batch is sold out.",
         ), 400
-
     booking = Booking(
         trek_id=trek.id,
         batch_id=batch.id if batch else None,
@@ -132,7 +269,6 @@ def book_trek(trek_id):
         batch.seats_left -= 1
     db.session.add(booking)
     db.session.commit()
-
     return redirect(url_for("main.booking_receipt", booking_id=booking.id))
 
 
@@ -209,6 +345,81 @@ def booking_receipt(booking_id):
     )
 
 
+@main_bp.route("/declaration/<int:booking_id>", methods=["GET", "POST"])
+def self_declaration(booking_id):
+    booking = db.get_or_404(Booking, booking_id)
+    trek = db.get_or_404(Trek, booking.trek_id)
+    batch = db.session.get(Batch, booking.batch_id) if booking.batch_id else None
+
+    saved = _load_declaration(booking.id)
+    mode = request.args.get("mode", "document" if saved else "form")
+    error = None
+
+    if request.method == "POST":
+        full_name = (request.form.get("full_name") or "").strip()
+        address = (request.form.get("address") or "").strip()
+        phone = "".join(ch for ch in (request.form.get("phone") or "") if ch.isdigit())
+        blood_group = (request.form.get("blood_group") or "").strip()
+
+        photo_file = request.files.get("passport_photo")
+        sign_file = request.files.get("signature_photo")
+
+        photo_uri = saved["passport_photo"] if saved else None
+        sign_uri = saved["signature_photo"] if saved else None
+
+        if photo_file and photo_file.filename:
+            photo_uri, err = _compress_image_to_data_uri(photo_file, (240, 300), quality=68)
+            if err:
+                error = f"Passport photo: {err}"
+
+        if not error and sign_file and sign_file.filename:
+            sign_uri, err = _compress_image_to_data_uri(sign_file, (360, 120), quality=68)
+            if err:
+                error = f"Signature: {err}"
+
+        if not error and (not full_name or not address or len(phone) != 10 or not blood_group):
+            error = "Please fill in full name, address, 10-digit mobile number, and blood group."
+
+        if not error and (not photo_uri or not sign_uri):
+            error = "Both a passport-size photo and a signature image are required."
+
+        if not error:
+            ist_now = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %I:%M %p IST")
+            _save_declaration({
+                "booking_id": booking.id,
+                "full_name": full_name,
+                "address": address,
+                "phone": phone,
+                "blood_group": blood_group,
+                "passport_photo": photo_uri,
+                "signature_photo": sign_uri,
+                "submitted_on": ist_now,
+            })
+            return redirect(url_for("main.self_declaration", booking_id=booking.id, mode="document"))
+
+        mode = "form"
+
+    form_data = saved or {
+        "full_name": booking.trekker_name or "",
+        "address": "",
+        "phone": booking.trekker_phone or "",
+        "blood_group": "O+",
+        "submitted_on": datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y"),
+    }
+
+    return render_template(
+        "self_declaration.html",
+        brand=current_app.config["BRAND_NAME"],
+        booking=booking,
+        trek=trek,
+        batch=batch,
+        mode=mode,
+        decl=saved,
+        form_data=form_data,
+        error=error,
+    )
+
+
 @main_bp.route("/faq")
 def faq():
     try:
@@ -216,7 +427,6 @@ def faq():
     except Exception:
         db.session.rollback()
         db_faqs = []
-
     faqs = [
         {
             "category": "Community FAQ",
@@ -348,14 +558,11 @@ def create_order():
     email = (data.get("email") or "").strip().lower()
     if not name or len(phone) < 10:
         return jsonify({"error": "Please provide a valid name and at least a 10-digit phone number."}), 400
-
     trek = db.get_or_404(Trek, int(data["trek_id"]))
     batch_id = int(data["batch_id"]) if data.get("batch_id") else None
     batch = db.session.get(Batch, batch_id) if batch_id else None
-
     if batch and batch.seats_left <= 0:
         return jsonify({"error": "Selected batch is sold out"}), 400
-
     booking = Booking(
         trek_id=trek.id,
         batch_id=batch.id if batch else None,
@@ -368,7 +575,6 @@ def create_order():
         batch.seats_left -= 1
     db.session.add(booking)
     db.session.commit()
-
     rzp_client, rzp_id = get_rzp()
     if not rzp_client:
         return jsonify({
@@ -376,7 +582,6 @@ def create_order():
             "test_mode": True,
             "message": "Booking logged in local test mode (add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env for live Razorpay checkout)",
         })
-
     order = rzp_client.order.create({
         "amount": trek.price_inr * 100,
         "currency": "INR",
@@ -402,7 +607,6 @@ def verify_payment():
         booking.status = "CONFIRMED_LOCAL_TEST"
         db.session.commit()
         return jsonify({"status": booking.status})
-
     try:
         rzp_client.utility.verify_payment_signature({
             "razorpay_order_id": data["razorpay_order_id"],

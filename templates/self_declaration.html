@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Self-Declaration #{{ booking.id }} - {{ brand }}{% endblock %}
+{% block content %}
+<style>
+  .decl-wrap { max-width: 780px; margin: 28px auto 56px; padding: 0 16px; }
+  .decl-card { background: #ffffff; border: 1px solid #e5e7eb; border-top: 4px solid #c98224; border-radius: 10px; padding: 28px; color: #0f2537; box-shadow: 0 6px 20px rgba(15,37,55,0.06); }
+  .decl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .decl-grid .full { grid-column: 1 / -1; }
+  .decl-field label { display: block; font-size: 12px; font-weight: 600; color: #4b5563; margin-bottom: 4px; }
+  .decl-field input, .decl-field select, .decl-field textarea { width: 100%; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; }
+  .decl-hint { font-size: 11px; color: #6b7280; margin-top: 4px; }
+  .decl-err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; }
+  .decl-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .btn-gold { background: #c98224; color: #fff; border: none; border-radius: 6px; padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn-outline { background: #fff; color: #0f2537; border: 1px solid #d1d5db; border-radius: 6px; padding: 9px 14px; font-size: 13px; font-weight: 600; text-decoration: none; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 1px solid #e5e7eb; padding-bottom: 14px; margin-bottom: 18px; }
+  .sheet-body { display: grid; grid-template-columns: 1fr 140px; gap: 18px; align-items: start; }
+  .passport-box { width: 132px; height: 165px; border: 1.5px solid #374151; border-radius: 4px; overflow: hidden; background: #f9fafb; display: flex; align-items: center; justify-content: center; }
+  .passport-box img { width: 100%; height: 100%; object-fit: cover; }
+  .stmt-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; font-size: 13px; line-height: 1.65; margin: 18px 0; }
+  .sign-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-top: 22px; padding-top: 14px; border-top: 1px dashed #cbd5e1; }
+  .sign-box { width: 220px; height: 68px; border-bottom: 1.5px solid #0f2537; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .sign-box img { max-height: 62px; max-width: 210px; object-fit: contain; }
+  @media (max-width: 640px) {
+    .decl-grid, .sheet-body { grid-template-columns: 1fr; }
+    .passport-box { margin: 0 auto; }
+  }
+  @media print {
+    @page { size: A4 portrait; margin: 10mm; }
+    header, nav, footer, .no-print, .decl-actions { display: none !important; }
+    body { background: #fff !important; }
+    .decl-wrap { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+    .decl-card { box-shadow: none !important; border-radius: 0 !important; padding: 16px !important; page-break-inside: avoid; }
+    .passport-box, .sign-box, .stmt-box { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+</style>
+
+<div class="decl-wrap">
+  {% if mode == "document" and decl %}
+    <div class="decl-actions no-print">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{{ url_for('main.self_declaration', booking_id=booking.id, mode='form') }}" class="btn-outline">Edit Details</a>
+        <a href="{{ url_for('main.booking_receipt', booking_id=booking.id) }}" class="btn-outline">Back to Receipt</a>
+      </div>
+      <button type="button" class="btn-gold" onclick="window.print()">Download / Print PDF</button>
+    </div>
+
+    <article class="decl-card">
+      <div class="sheet-head">
+        <div>
+          <h2 style="margin:0;">Trekker Self-Declaration Form</h2>
+          <p style="margin:4px 0 0;font-size:12px;color:#6b7280;">{{ brand }} &bull; Booking #{{ booking.id }} &bull; Status: {{ booking.status }}</p>
+        </div>
+        <div style="text-align:right;font-size:12px;color:#4b5563;">
+          <strong>Batch:</strong> {{ batch.start_date if batch else "Flexible / Assigned" }}
+        </div>
+      </div>
+
+      <div class="sheet-body">
+        <div class="decl-grid">
+          <div><strong>Full Name:</strong><br>{{ decl.full_name }}</div>
+          <div><strong>Blood Group:</strong><br>{{ decl.blood_group }}</div>
+          <div><strong>Mobile Number:</strong><br>{{ decl.phone }}</div>
+          <div><strong>Trek / Trip:</strong><br>{{ trek.title }} ({{ trek.region }})</div>
+          <div class="full"><strong>Residential Address:</strong><br>{{ decl.address }}</div>
+        </div>
+        <div>
+          <div class="passport-box">
+            <img src="{{ decl.passport_photo }}" alt="Passport-size photo">
+          </div>
+          <div class="decl-hint" style="text-align:center;">Passport Photo</div>
+        </div>
+      </div>
+
+      <div class="stmt-box">
+        I hereby declare that the personal, contact, and medical blood-group details provided above are true and accurate to the best of my knowledge. I understand high-altitude/outdoor trekking risks and agree to follow trek leader instructions and safety protocols for <strong>{{ trek.title }}</strong>.
+      </div>
+
+      <div class="sign-row">
+        <div>
+          <div class="sign-box">
+            <img src="{{ decl.signature_photo }}" alt="Signature">
+          </div>
+          <div class="decl-hint">Signature of Trekker</div>
+        </div>
+        <div style="font-size:13px;">
+          <strong>Date &amp; Time:</strong> {{ decl.submitted_on }}
+        </div>
+      </div>
+    </article>
+  {% else %}
+    <div class="decl-actions">
+      <a href="{{ url_for('main.booking_receipt', booking_id=booking.id) }}" class="btn-outline">&larr; Back to Receipt #{{ booking.id }}</a>
+    </div>
+
+    <div class="decl-card">
+      <h2 style="margin:0 0 6px;">Self-Declaration Details</h2>
+      <p style="margin:0 0 18px;font-size:13px;color:#6b7280;">Enter your details and upload compact images to generate your downloadable declaration form.</p>
+
+      {% if error %}
+      <div class="decl-err">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" enctype="multipart/form-data" class="decl-grid">
+        {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+
+        <div class="decl-field">
+          <label for="full_name">Full Name</label>
+          <input id="full_name" name="full_name" value="{{ form_data.full_name }}" required>
+        </div>
+
+        <div class="decl-field">
+          <label for="blood_group">Blood Group</label>
+          <select id="blood_group" name="blood_group" required>
+            {% for bg in ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] %}
+            <option value="{{ bg }}" {% if form_data.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="decl-field">
+          <label for="phone">Mobile Number (10 digits)</label>
+          <input id="phone" name="phone" value="{{ form_data.phone }}" maxlength="10" required>
+        </div>
+
+        <div class="decl-field full">
+          <label for="address">Full Address</label>
+          <textarea id="address" name="address" rows="3" required>{{ form_data.address }}</textarea>
+        </div>
+
+        <div class="decl-field">
+          <label for="passport_photo">Passport-Size Photo</label>
+          <input id="passport_photo" name="passport_photo" type="file" accept=".jpg,.jpeg,.png,.webp" {% if not decl %}required{% endif %}>
+          <div class="decl-hint">JPG/PNG/WEBP, max 512 KB (auto-compressed to ~240&times;300 px)</div>
+        </div>
+
+        <div class="decl-field">
+          <label for="signature_photo">Signature Image</label>
+          <input id="signature_photo" name="signature_photo" type="file" accept=".jpg,.jpeg,.png,.webp" {% if not decl %}required{% endif %}>
+          <div class="decl-hint">Clear ink signature on white paper, max 512 KB</div>
+        </div>
+
+        <div class="full" style="margin-top:8px;">
+          <button type="submit" class="btn-gold">Generate Downloadable Self-Declaration</button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
