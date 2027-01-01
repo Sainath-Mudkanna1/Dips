@@ -9,7 +9,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from models import Batch, Booking, FAQ, Review, Trek, db
+from typing import Any
 
 from flask import (
     Blueprint,
@@ -28,17 +28,18 @@ from openai import OpenAI
 from sqlalchemy import text
 from werkzeug.utils import secure_filename
 
-
+from models import Batch, Booking, FAQ, Review, Trek, db
 
 admin_bp = Blueprint("admin_bp", __name__)
 
 _EPHEMERAL_PASS = secrets.token_urlsafe(24)
-_FAILED_ATTEMPTS = {}
+_FAILED_ATTEMPTS: dict[str, dict[str, float]] = {}
 _MAX_ATTEMPTS = 5
 _LOCKOUT_SECONDS = 300
 
 ALLOWED_EDITABLE_EXTS = {".html", ".css", ".js", ".py", ".txt", ".json", ".md"}
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+ALLOWED_BOOKING_STATUSES = {"Pending", "Confirmed", "Cancelled", "Refunded"}
 HERO_SLIDER_DIR_REL = "static/images/hero"
 HERO_SLIDE_NAMES = [
     "slide (1).png",
@@ -60,43 +61,43 @@ DEFAULT_TREK_PHOTOS = [
 ]
 
 
-def _client_key():
+def _client_key() -> str:
     forwarded = request.headers.get("X-Forwarded-For", "")
     return forwarded.split(",")[0].strip() if forwarded else (request.remote_addr or "unknown")
 
 
-def _is_locked_out(key):
+def _is_locked_out(key: str) -> tuple[bool, int]:
     record = _FAILED_ATTEMPTS.get(key)
     if not record:
         return False, 0
-    lock_until = record.get("lock_until", 0)
+    lock_until = record.get("lock_until", 0.0)
     now = time.time()
     if lock_until > now:
         return True, int(lock_until - now)
-    if lock_until and lock_until <= now:
+    if lock_until:
         _FAILED_ATTEMPTS.pop(key, None)
     return False, 0
 
 
-def _record_failure(key):
+def _record_failure(key: str) -> None:
     now = time.time()
-    record = _FAILED_ATTEMPTS.get(key, {"count": 0, "lock_until": 0})
-    record["count"] += 1
+    record = _FAILED_ATTEMPTS.get(key, {"count": 0.0, "lock_until": 0.0})
+    record["count"] += 1.0
     if record["count"] >= _MAX_ATTEMPTS:
         record["lock_until"] = now + _LOCKOUT_SECONDS
-        record["count"] = 0
+        record["count"] = 0.0
     _FAILED_ATTEMPTS[key] = record
 
 
-def _clear_failures(key):
+def _clear_failures(key: str) -> None:
     _FAILED_ATTEMPTS.pop(key, None)
 
 
-def is_admin_logged_in():
+def is_admin_logged_in() -> bool:
     return session.get("admin_authed") is True
 
 
-def get_csrf_token():
+def get_csrf_token() -> str:
     token = session.get("_csrf_token")
     if not token:
         token = secrets.token_hex(32)
@@ -104,7 +105,7 @@ def get_csrf_token():
     return token
 
 
-def verify_csrf():
+def verify_csrf() -> None:
     if not is_admin_logged_in():
         abort(403)
     sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
@@ -123,7 +124,7 @@ def _verify_admin_json_request():
     return None
 
 
-def require_admin():
+def require_admin() -> None:
     verify_csrf()
 
 
@@ -153,28 +154,48 @@ def _safe_static_image_file(rel_path: str) -> Path:
     return target
 
 
-def _list_project_files():
+def _sanitize_url(url_val: str) -> str:
+    cleaned = (url_val or "").strip()
+    if not cleaned:
+        return ""
+    if cleaned.startswith("/"):
+        return cleaned
+    parsed = urllib.parse.urlparse(cleaned)
+    if parsed.scheme in {"http", "https"} and parsed.netloc:
+        return cleaned
+    return ""
+
+
+def _safe_int(raw: Any, default: int, min_val: int | None = None, max_val: int | None = None) -> int:
+    try:
+        val = int(str(raw).strip())
+    except (TypeError, ValueError):
+        val = default
+    if min_val is not None:
+        val = max(min_val, val)
+    if max_val is not None:
+        val = min(max_val, val)
+    return val
+
+
+def _list_project_files() -> list[str]:
     root = _project_root()
-    files = []
+    files: list[str] = []
     for p in sorted(root.rglob("*")):
         if not p.is_file():
             continue
-        rel = p.relative_to(root).as_posix()
         if any(part.startswith(".") or part in {"__pycache__", "venv", ".venv", "instance"} for part in p.parts):
             continue
         if p.suffix.lower() in ALLOWED_EDITABLE_EXTS:
-            files.append(rel)
+            files.append(p.relative_to(root).as_posix())
     return files
 
 
 def _build_project_context(max_files: int = 6, chars_per_file: int = 8000) -> str:
     root = _project_root()
-    snippets = []
+    snippets: list[str] = []
     priority_names = ["templates/index.html", "static/css/style.css", "static/js/main.js"]
-    ordered = []
-    for p in priority_names:
-        if (root / p).is_file():
-            ordered.append(p)
+    ordered = [p for p in priority_names if (root / p).is_file()]
     for rel in _list_project_files():
         if rel not in ordered:
             ordered.append(rel)
@@ -198,11 +219,8 @@ def _build_project_context(max_files: int = 6, chars_per_file: int = 8000) -> st
 def _auto_pick_photo(title: str, region: str, category_type: str) -> str:
     kind = (category_type or "Trek").strip().lower()
     text_val = f"{title} {region}".lower()
-    if kind == "trip":
-        idx = abs(hash(text_val)) % len(DEFAULT_TRIP_PHOTOS)
-        return DEFAULT_TRIP_PHOTOS[idx]
-    idx = abs(hash(text_val)) % len(DEFAULT_TREK_PHOTOS)
-    return DEFAULT_TREK_PHOTOS[idx]
+    pool = DEFAULT_TRIP_PHOTOS if kind == "trip" else DEFAULT_TREK_PHOTOS
+    return pool[abs(hash(text_val)) % len(pool)]
 
 
 def _github_contents_url(repo: str, clean_path: str) -> str:
@@ -220,6 +238,21 @@ def _github_headers(token: str) -> dict[str, str]:
     }
 
 
+def _github_get_sha(repo: str, clean_path: str, branch: str, headers: dict[str, str]) -> tuple[bool, str | None, str]:
+    api_url = _github_contents_url(repo, clean_path)
+    try:
+        req = urllib.request.Request(f"{api_url}?ref={urllib.parse.quote(branch)}", headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            existing_data = json.loads(resp.read().decode("utf-8"))
+            return True, existing_data.get("sha"), ""
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return True, None, ""
+        return False, None, f"GitHub lookup failed ({e.code}): {e.reason}"
+    except Exception as exc:
+        return False, None, f"GitHub lookup error: {exc}"
+
+
 def _commit_file_to_github(rel_path: str, content: str | bytes, commit_message: str) -> tuple[bool, str]:
     token = (os.getenv("GITHUB_TOKEN") or "").strip()
     repo = (os.getenv("GITHUB_REPO") or "").strip()
@@ -228,18 +261,11 @@ def _commit_file_to_github(rel_path: str, content: str | bytes, commit_message: 
         return False, "GITHUB_TOKEN or GITHUB_REPO not set; saved locally only."
     raw_bytes = content.encode("utf-8") if isinstance(content, str) else content
     clean_path = rel_path.lstrip("/")
-    api_url = _github_contents_url(repo, clean_path)
     headers = _github_headers(token)
-    sha = None
-    try:
-        req = urllib.request.Request(f"{api_url}?ref={urllib.parse.quote(branch)}", headers=headers, method="GET")
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            existing_data = json.loads(resp.read().decode("utf-8"))
-            sha = existing_data.get("sha")
-    except urllib.error.HTTPError as e:
-        if e.code != 404:
-            return False, f"GitHub lookup failed ({e.code}): {e.reason}"
-    payload = {
+    ok, sha, err = _github_get_sha(repo, clean_path, branch, headers)
+    if not ok:
+        return False, err
+    payload: dict[str, Any] = {
         "message": commit_message,
         "content": base64.b64encode(raw_bytes).decode("ascii"),
         "branch": branch,
@@ -248,7 +274,7 @@ def _commit_file_to_github(rel_path: str, content: str | bytes, commit_message: 
         payload["sha"] = sha
     try:
         put_req = urllib.request.Request(
-            api_url,
+            _github_contents_url(repo, clean_path),
             data=json.dumps(payload).encode("utf-8"),
             headers=headers,
             method="PUT",
@@ -268,27 +294,16 @@ def _delete_file_from_github(rel_path: str, commit_message: str) -> tuple[bool, 
     if not token or not repo:
         return False, "GITHUB_TOKEN or GITHUB_REPO not set; deleted locally only."
     clean_path = rel_path.lstrip("/")
-    api_url = _github_contents_url(repo, clean_path)
     headers = _github_headers(token)
-    try:
-        req = urllib.request.Request(f"{api_url}?ref={urllib.parse.quote(branch)}", headers=headers, method="GET")
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            existing_data = json.loads(resp.read().decode("utf-8"))
-            sha = existing_data.get("sha")
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return True, f"{clean_path} not present on GitHub ({branch})."
-        return False, f"GitHub lookup failed ({e.code}): {e.reason}"
+    ok, sha, err = _github_get_sha(repo, clean_path, branch, headers)
+    if not ok:
+        return False, err
     if not sha:
-        return False, f"Could not determine file SHA for {clean_path}."
-    payload = {
-        "message": commit_message,
-        "sha": sha,
-        "branch": branch,
-    }
+        return True, f"{clean_path} not present on GitHub ({branch})."
+    payload = {"message": commit_message, "sha": sha, "branch": branch}
     try:
         del_req = urllib.request.Request(
-            api_url,
+            _github_contents_url(repo, clean_path),
             data=json.dumps(payload).encode("utf-8"),
             headers=headers,
             method="DELETE",
@@ -324,7 +339,7 @@ def _resolve_photo(
                 if sync_warnings is not None:
                     sync_warnings.append(gh_msg)
             return f"/{rel_path}"
-    cleaned_url = (manual_url or "").strip()
+    cleaned_url = _sanitize_url(manual_url)
     if cleaned_url:
         return cleaned_url
     return _auto_pick_photo(title, region, category_type)
@@ -340,7 +355,7 @@ def _collect_trek_gallery(
     urls: list[str] = []
     seed_list = ([primary_photo] if include_primary else []) + (manual_urls_text or "").splitlines()
     for u in seed_list:
-        cleaned = (u or "").strip()
+        cleaned = _sanitize_url(u)
         if cleaned and cleaned not in urls:
             urls.append(cleaned)
     for fs in (files_list or []):
@@ -458,6 +473,7 @@ def _generate_with_multi_models(prompt: str) -> tuple[str, str]:
                     current_app.logger.warning("OpenAI model %s failed: %s", oai_model, exc)
         except Exception as exc:
             errors.append(f"openai-client -> {exc}")
+
     gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
     if gemini_key:
         client = genai.Client(api_key=gemini_key)
@@ -465,10 +481,7 @@ def _generate_with_multi_models(prompt: str) -> tuple[str, str]:
             for model_name in _candidate_gemini_models():
                 for attempt in range(2):
                     try:
-                        response = client.models.generate_content(
-                            model=model_name,
-                            contents=prompt,
-                        )
+                        response = client.models.generate_content(model=model_name, contents=prompt)
                         text_out = _strip_code_fences(getattr(response, "text", "") or "")
                         if text_out:
                             return text_out, f"gemini:{model_name}"
@@ -499,12 +512,15 @@ def _generate_with_multi_models(prompt: str) -> tuple[str, str]:
 def admin_dashboard():
     expected_pass = os.getenv("ADMIN_PASS") or _EPHEMERAL_PASS
     key = _client_key()
-    if request.method == "POST" and request.form.get("action") in {"login", "logout"}:
+    action = request.form.get("action", "") if request.method == "POST" else ""
+
+    if request.method == "POST" and action in {"login", "logout"}:
         sent_tok = request.form.get("csrf_token", "")
         exp_tok = session.get("_csrf_token", "")
         if not sent_tok or not exp_tok or not hmac.compare_digest(str(sent_tok), str(exp_tok)):
             abort(403)
-    if request.method == "POST" and request.form.get("action") == "login":
+
+    if request.method == "POST" and action == "login":
         locked, remaining = _is_locked_out(key)
         if locked:
             return render_template(
@@ -518,6 +534,7 @@ def admin_dashboard():
             _clear_failures(key)
             session.clear()
             session["admin_authed"] = True
+            session["_csrf_token"] = secrets.token_hex(32)
             session.permanent = True
             return redirect(url_for("admin_bp.admin_dashboard"))
         _record_failure(key)
@@ -527,9 +544,11 @@ def admin_dashboard():
             authed=False,
             error="Incorrect password.",
         ), 401
-    if request.form.get("action") == "logout":
+
+    if action == "logout":
         session.clear()
         return redirect(url_for("admin_bp.admin_dashboard"))
+
     if not is_admin_logged_in():
         return render_template(
             "admin.html",
@@ -537,14 +556,16 @@ def admin_dashboard():
             authed=False,
             error=None,
         )
+
     treks = Trek.query.order_by(Trek.id.desc()).all()
     batches = Batch.query.order_by(Batch.id.desc()).all()
     bookings = Booking.query.order_by(Booking.id.desc()).all()
     reviews = Review.query.order_by(Review.id.desc()).all()
     faqs = FAQ.query.order_by(FAQ.sort_order.asc(), FAQ.id.asc()).all()
     otp_logs = _fetch_recent_otp_logs(40)
-    trek_names = {t.id: t.title for t in Trek.query.all()}
+    trek_names = {t.id: t.title for t in treks}
     editable_files = _list_project_files()
+
     selected_file = request.args.get("file", "templates/index.html")
     try:
         sel_path = _safe_target_file(selected_file)
@@ -554,10 +575,12 @@ def admin_dashboard():
         selected_file = "templates/index.html"
         sel_path = _safe_target_file(selected_file)
         file_content = sel_path.read_text(encoding="utf-8", errors="replace") if sel_path.exists() else ""
+
     routes_list = sorted({
         f"{r.rule} [{','.join(sorted(m for m in r.methods if m not in {'HEAD', 'OPTIONS'}))}] -> {r.endpoint}"
         for r in current_app.url_map.iter_rules()
     })
+
     info = {
         "brand": current_app.config.get("BRAND_NAME", "Himyagiri Ventures"),
         "db_uri": current_app.config.get("SQLALCHEMY_DATABASE_URI", "sqlite:///himyagiri.db"),
@@ -575,6 +598,10 @@ def admin_dashboard():
         "booking_count": len(bookings),
         "review_count": len(reviews),
     }
+
+    hero_dir = _project_root() / HERO_SLIDER_DIR_REL
+    hero_cache_bust = max((int(p.stat().st_mtime) for p in hero_dir.glob("*") if p.is_file()), default=1)
+
     return render_template(
         "admin.html",
         faqs=faqs,
@@ -592,6 +619,7 @@ def admin_dashboard():
         selected_file=selected_file,
         file_content=file_content,
         routes_list=routes_list,
+        hero_cache_bust=hero_cache_bust,
     )
 
 
@@ -601,34 +629,32 @@ def save_hero_slider():
     hero_dir = _project_root() / HERO_SLIDER_DIR_REL
     hero_dir.mkdir(parents=True, exist_ok=True)
     synced_count = 0
-    failed_msgs = []
+    failed_msgs: list[str] = []
+
     for idx, slide_name in enumerate(HERO_SLIDE_NAMES, start=1):
         clear_flag = request.form.get(f"clear_slide_{idx}") == "1"
         uploaded = request.files.get(f"slide_file_{idx}")
         manual_url = (request.form.get(f"slide_url_{idx}") or "").strip()
         dest = hero_dir / slide_name
         rel_path = f"{HERO_SLIDER_DIR_REL}/{slide_name}"
+
         if clear_flag:
             if dest.exists():
                 dest.unlink()
-            gh_ok, gh_msg = _delete_file_from_github(
-                rel_path,
-                f"Clear home hero slider {slide_name}",
-            )
+            gh_ok, gh_msg = _delete_file_from_github(rel_path, f"Clear home hero slider {slide_name}")
             if gh_ok:
                 synced_count += 1
             else:
                 current_app.logger.warning(gh_msg)
                 failed_msgs.append(gh_msg)
             continue
+
         if uploaded and uploaded.filename:
             ext = Path(uploaded.filename).suffix.lower()
             if ext in ALLOWED_IMAGE_EXTS:
                 uploaded.save(dest)
                 gh_ok, gh_msg = _commit_file_to_github(
-                    rel_path,
-                    dest.read_bytes(),
-                    f"Update home hero slider {slide_name}",
+                    rel_path, dest.read_bytes(), f"Update home hero slider {slide_name}"
                 )
                 if gh_ok:
                     synced_count += 1
@@ -643,9 +669,7 @@ def save_hero_slider():
                     raw_bytes = src_path.read_bytes()
                     dest.write_bytes(raw_bytes)
                     gh_ok, gh_msg = _commit_file_to_github(
-                        rel_path,
-                        raw_bytes,
-                        f"Set home hero slider {slide_name} from {src_rel}",
+                        rel_path, raw_bytes, f"Set home hero slider {slide_name} from {src_rel}"
                     )
                     if gh_ok:
                         synced_count += 1
@@ -654,6 +678,7 @@ def save_hero_slider():
                         failed_msgs.append(gh_msg)
             except ValueError:
                 pass
+
     if failed_msgs:
         flash("Hero slider saved locally, but GitHub sync had issues: " + " | ".join(failed_msgs), "warning")
     elif synced_count:
@@ -671,11 +696,9 @@ def save_project_file():
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
     ok, msg = _commit_file_to_github(clean_rel, content, f"Admin file edit: {clean_rel}")
-    if ok:
-        flash(msg, "success")
-    else:
+    flash(msg, "success" if ok else "warning")
+    if not ok:
         current_app.logger.warning(msg)
-        flash(msg, "warning")
     return redirect(url_for("admin_bp.admin_dashboard", file=clean_rel))
 
 
@@ -706,9 +729,9 @@ def add_trek():
         category_type=category_type,
         region=region,
         difficulty=request.form.get("difficulty", "Moderate").strip(),
-        duration_days=int(request.form.get("duration_days", 1)),
-        altitude_ft=int(request.form.get("altitude_ft", 0)),
-        price_inr=int(request.form.get("price_inr", 0)),
+        duration_days=_safe_int(request.form.get("duration_days"), 1, min_val=1),
+        altitude_ft=_safe_int(request.form.get("altitude_ft"), 0, min_val=0),
+        price_inr=_safe_int(request.form.get("price_inr"), 0, min_val=0),
         image_url=photo_url,
         gallery_images=gallery_str,
         summary=request.form.get("summary", "").strip(),
@@ -725,31 +748,34 @@ def add_trek():
 
 
 @admin_bp.route("/admin/treks/<int:trek_id>/edit", methods=["POST"])
-def edit_trek(trek_id):
+def edit_trek(trek_id: int):
     require_admin()
     t = Trek.query.get_or_404(trek_id)
     title = request.form.get("title", t.title).strip()
     region = request.form.get("region", t.region).strip()
     category_type = request.form.get("category_type", getattr(t, "category_type", "Trek")).strip() or "Trek"
     sync_warnings: list[str] = []
+
     t.title = title
     t.region = region
     t.category_type = category_type
     t.difficulty = request.form.get("difficulty", t.difficulty).strip()
-    t.duration_days = int(request.form.get("duration_days", t.duration_days))
-    t.altitude_ft = int(request.form.get("altitude_ft", t.altitude_ft))
-    t.price_inr = int(request.form.get("price_inr", t.price_inr))
+    t.duration_days = _safe_int(request.form.get("duration_days"), t.duration_days, min_val=1)
+    t.altitude_ft = _safe_int(request.form.get("altitude_ft"), t.altitude_ft, min_val=0)
+    t.price_inr = _safe_int(request.form.get("price_inr"), t.price_inr, min_val=0)
     t.summary = request.form.get("summary", t.summary).strip()
     t.itinerary = request.form.get("itinerary", t.itinerary or "").strip()
     t.inclusions = request.form.get("inclusions", t.inclusions or "").strip()
+
     uploaded = request.files.get("photo")
     manual_url = request.form.get("image_url", "").strip()
     if uploaded and uploaded.filename:
         t.image_url = _resolve_photo(uploaded, "", title, region, category_type, sync_warnings=sync_warnings)
     elif manual_url:
-        t.image_url = manual_url
+        t.image_url = _sanitize_url(manual_url) or t.image_url
     elif not getattr(t, "image_url", None):
         t.image_url = _auto_pick_photo(title, region, category_type)
+
     if request.form.get("clear_gallery") == "1":
         t.gallery_images = ""
     else:
@@ -762,6 +788,7 @@ def edit_trek(trek_id):
             include_primary=not has_existing_gallery,
             sync_warnings=sync_warnings,
         )
+
     db.session.commit()
     if sync_warnings:
         flash("Trek updated, but uploaded photo(s) were not synced to GitHub: " + " | ".join(sync_warnings), "warning")
@@ -771,13 +798,14 @@ def edit_trek(trek_id):
 
 
 @admin_bp.route("/admin/treks/<int:trek_id>/delete", methods=["POST"])
-def delete_trek(trek_id):
+def delete_trek(trek_id: int):
     require_admin()
     t = Trek.query.get_or_404(trek_id)
     Batch.query.filter_by(trek_id=t.id).delete()
     Review.query.filter_by(trek_id=t.id).delete()
     db.session.delete(t)
     db.session.commit()
+    flash("Trek deleted.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
@@ -785,51 +813,56 @@ def delete_trek(trek_id):
 def add_batch():
     require_admin()
     b = Batch(
-        trek_id=int(request.form.get("trek_id")),
+        trek_id=_safe_int(request.form.get("trek_id"), 0, min_val=1),
         start_date=request.form.get("start_date", "").strip(),
-        seats_left=int(request.form.get("seats_left", 15)),
+        seats_left=_safe_int(request.form.get("seats_left"), 15, min_val=0),
     )
     db.session.add(b)
     db.session.commit()
+    flash("Batch added.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
 @admin_bp.route("/admin/batches/<int:batch_id>/edit", methods=["POST"])
-def edit_batch(batch_id):
+def edit_batch(batch_id: int):
     require_admin()
     b = Batch.query.get_or_404(batch_id)
     b.start_date = request.form.get("start_date", b.start_date).strip()
-    b.seats_left = int(request.form.get("seats_left", b.seats_left))
+    b.seats_left = _safe_int(request.form.get("seats_left"), b.seats_left, min_val=0)
     db.session.commit()
+    flash("Batch updated.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
 @admin_bp.route("/admin/batches/<int:batch_id>/delete", methods=["POST"])
-def delete_batch(batch_id):
+def delete_batch(batch_id: int):
     require_admin()
     b = Batch.query.get_or_404(batch_id)
     db.session.delete(b)
     db.session.commit()
+    flash("Batch deleted.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
 @admin_bp.route("/admin/bookings/<int:booking_id>/status", methods=["POST"])
-def update_booking_status(booking_id):
+def update_booking_status(booking_id: int):
     require_admin()
     bk = Booking.query.get_or_404(booking_id)
     new_status = request.form.get("status", "").strip()
-    if new_status:
+    if new_status in ALLOWED_BOOKING_STATUSES:
         bk.status = new_status
         db.session.commit()
+        flash("Booking status updated.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
 @admin_bp.route("/admin/bookings/<int:booking_id>/delete", methods=["POST"])
-def delete_booking(booking_id):
+def delete_booking(booking_id: int):
     require_admin()
     bk = Booking.query.get_or_404(booking_id)
     db.session.delete(bk)
     db.session.commit()
+    flash("Booking deleted.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
@@ -837,24 +870,25 @@ def delete_booking(booking_id):
 def add_review():
     require_admin()
     r = Review(
-        trek_id=int(request.form.get("trek_id")),
+        trek_id=_safe_int(request.form.get("trek_id"), 0, min_val=1),
         reviewer_name=request.form.get("reviewer_name", "").strip(),
-        rating=max(1, min(5, int(request.form.get("rating", 5)))),
+        rating=_safe_int(request.form.get("rating"), 5, min_val=1, max_val=5),
         comment=request.form.get("comment", "").strip(),
     )
     db.session.add(r)
     db.session.commit()
+    flash("Review published.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
 @admin_bp.route("/admin/reviews/<int:review_id>/delete", methods=["POST"])
-def delete_review(review_id):
+def delete_review(review_id: int):
     require_admin()
     r = Review.query.get_or_404(review_id)
     db.session.delete(r)
     db.session.commit()
+    flash("Review deleted.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
-
 
 
 @admin_bp.route("/admin/faqs/add", methods=["POST"])
@@ -862,7 +896,7 @@ def add_faq():
     require_admin()
     q = request.form.get("question", "").strip()
     a = request.form.get("answer", "").strip()
-    sort_order = int(request.form.get("sort_order") or 0)
+    sort_order = _safe_int(request.form.get("sort_order"), 0)
     if q and a:
         db.session.add(FAQ(question=q, answer=a, sort_order=sort_order))
         db.session.commit()
@@ -871,25 +905,26 @@ def add_faq():
 
 
 @admin_bp.route("/admin/faqs/<int:faq_id>/edit", methods=["POST"])
-def edit_faq(faq_id):
+def edit_faq(faq_id: int):
     require_admin()
     item = FAQ.query.get_or_404(faq_id)
     item.question = request.form.get("question", item.question).strip()
     item.answer = request.form.get("answer", item.answer).strip()
-    item.sort_order = int(request.form.get("sort_order") or item.sort_order)
+    item.sort_order = _safe_int(request.form.get("sort_order"), item.sort_order)
     db.session.commit()
     flash("FAQ updated.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
 
 
 @admin_bp.route("/admin/faqs/<int:faq_id>/delete", methods=["POST"])
-def delete_faq(faq_id):
+def delete_faq(faq_id: int):
     require_admin()
     item = FAQ.query.get_or_404(faq_id)
     db.session.delete(item)
     db.session.commit()
     flash("FAQ deleted.", "success")
     return redirect(url_for("admin_bp.admin_dashboard"))
+
 
 @admin_bp.route("/admin/ai/code", methods=["POST"])
 def admin_ai_generate_code():
@@ -901,6 +936,7 @@ def admin_ai_generate_code():
     hint_file = str(payload.get("target_file", "")).strip()
     if not instruction:
         return jsonify({"error": "Please enter what you want the AI to change."}), 400
+
     project_context = _build_project_context()
     prompt = (
         "You are assisting the site admin with full control over the outer main page "
@@ -920,6 +956,7 @@ def admin_ai_generate_code():
     except Exception as ai_exc:
         current_app.logger.exception("All AI models failed during code generation")
         return jsonify({"error": f"AI generation failed: {ai_exc}"}), 500
+
     summary, blocks = _parse_ai_blocks(raw_out, hint_file or "templates/index.html")
     return jsonify({
         "summary": summary,
@@ -944,7 +981,9 @@ def admin_ai_apply_code():
         if not code_to_apply.strip():
             return jsonify({"error": "No code block provided to apply."}), 400
         blocks_payload = [{"target_file": target_file, "mode": mode, "code": code_to_apply}]
-    applied_messages = []
+
+    applied_messages: list[str] = []
+    backup_dir = _project_root() / "instance" / "ai_backups"
     try:
         for blk in blocks_payload:
             if not isinstance(blk, dict):
@@ -954,27 +993,33 @@ def admin_ai_apply_code():
             mode = str(blk.get("mode", "replace_file")).strip()
             if not code_to_apply.strip():
                 continue
+
             file_path = _safe_target_file(target_file)
             file_path.parent.mkdir(parents=True, exist_ok=True)
             existing = file_path.read_text(encoding="utf-8", errors="replace") if file_path.exists() else ""
+
+            if existing:
+                backup_dir.mkdir(parents=True, exist_ok=True)
+                clean_rel_safe = file_path.relative_to(_project_root()).as_posix().replace("/", "__")
+                (backup_dir / f"{int(time.time())}_{clean_rel_safe}.bak").write_text(existing, encoding="utf-8")
+
             if mode == "replace_file":
                 updated = code_to_apply
             elif mode == "append_before_body" and re.search(r"</body>", existing, flags=re.IGNORECASE):
                 updated = re.sub(r"(</body>)", code_to_apply + "\n\\1", existing, count=1, flags=re.IGNORECASE)
             else:
                 updated = existing + ("\n" if existing and not existing.endswith("\n") else "") + code_to_apply + "\n"
+
             file_path.write_text(updated, encoding="utf-8")
             clean_rel = file_path.relative_to(_project_root()).as_posix()
             gh_ok, gh_msg = _commit_file_to_github(clean_rel, updated, f"Admin AI multi-block apply: {clean_rel}")
             if not gh_ok:
                 current_app.logger.warning(gh_msg)
             applied_messages.append(f"{clean_rel} ({mode}) -> {gh_msg}")
+
         if not applied_messages:
             return jsonify({"error": "Nothing to apply."}), 400
-        return jsonify({
-            "status": "applied",
-            "message": " | ".join(applied_messages),
-        })
+        return jsonify({"status": "applied", "message": " | ".join(applied_messages)})
     except Exception as exc:
         current_app.logger.exception("Applying code failed")
         return jsonify({"error": f"Failed to apply code: {exc}"}), 500

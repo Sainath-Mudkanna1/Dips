@@ -87,12 +87,11 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
         <a href="/my-bookings">My Bookings</a>
     </nav>
 </header>
-
 {% if not authed %}
 <div class="wrap">
     <div class="login-card">
         <h1>Admin Sign In</h1>
-        <p> &amp; </p>
+        <p>Authorized operators only.</p>
         {% if error %}
         <div class="err">{{ error }}</div>
         {% endif %}
@@ -124,7 +123,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
             </form>
         </div>
     </div>
-
     {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
     <div class="flash-wrap">
@@ -134,16 +132,15 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
     </div>
     {% endif %}
     {% endwith %}
-
-    <div class="cat-tabs">
-        <button type="button" class="tab-btn active" onclick="showTab('overview', this)">1. Overview &amp; Routes</button>
-        <button type="button" class="tab-btn" onclick="showTab('treks', this)">2. Treks &amp; Trips ({{ treks|length }})</button>
-        <button type="button" class="tab-btn" onclick="showTab('batches', this)">3. Batches ({{ batches|length }})</button>
-        <button type="button" class="tab-btn" onclick="showTab('bookings', this)">4. Bookings ({{ bookings|length }})</button>
-        <button type="button" class="tab-btn" onclick="showTab('reviews', this)">5. Reviews ({{ reviews|length }})</button>
-        <button type="button" class="tab-btn" onclick="showTab('faqs', this)">6. FAQs ({{ faqs|length }})</button>
-        <button type="button" class="tab-btn" onclick="showTab('ai-studio', this)">7. Multi-Block AI Studio</button>
-        <button type="button" class="tab-btn" onclick="showTab('file-editor', this)">8. Direct File Editor</button>
+    <div class="cat-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="overview" onclick="showTab('overview', this)">1. Overview &amp; Routes</button>
+        <button type="button" class="tab-btn" data-tab="treks" onclick="showTab('treks', this)">2. Treks &amp; Trips ({{ treks|length }})</button>
+        <button type="button" class="tab-btn" data-tab="batches" onclick="showTab('batches', this)">3. Batches ({{ batches|length }})</button>
+        <button type="button" class="tab-btn" data-tab="bookings" onclick="showTab('bookings', this)">4. Bookings ({{ bookings|length }})</button>
+        <button type="button" class="tab-btn" data-tab="reviews" onclick="showTab('reviews', this)">5. Reviews ({{ reviews|length }})</button>
+        <button type="button" class="tab-btn" data-tab="faqs" onclick="showTab('faqs', this)">6. FAQs ({{ faqs|length }})</button>
+        <button type="button" class="tab-btn" data-tab="ai-studio" onclick="showTab('ai-studio', this)">7. Multi-Block AI Studio</button>
+        <button type="button" class="tab-btn" data-tab="file-editor" onclick="showTab('file-editor', this)">8. Direct File Editor</button>
     </div>
 
     <section id="tab-overview" class="cat-section active">
@@ -166,7 +163,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 <tr><td>GitHub Auto-Sync</td><td>{{ "Enabled" if info.github_sync_configured else "Off (set GITHUB_TOKEN & GITHUB_REPO)" }}</td></tr>
             </table>
         </div>
-
         <div class="card">
             <h2>Recent Email OTP Verification Logs</h2>
             <table>
@@ -187,7 +183,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 </tbody>
             </table>
         </div>
-
         <div class="card">
             <h2>Home Page Hero Slider (5 Main Slides)</h2>
             <p style="color:var(--muted);font-size:13px;margin-bottom:14px;">
@@ -198,7 +193,7 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 {% for n in range(1, 6) %}
                 <div class="slide-slot-card">
                     <label>Slide {{ n }}</label>
-                    <img src="{{ url_for('static', filename='images/hero/slide (' ~ n ~ ').png') }}?v={{ range(1, 100000) | random }}"
+                    <img src="{{ url_for('static', filename='images/hero/slide (' ~ n ~ ').png') }}?v={{ hero_cache_bust }}"
                          alt="Slide {{ n }}"
                          onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=500';">
                     <input type="file" name="slide_file_{{ n }}" accept="image/*" style="margin-bottom:6px;">
@@ -213,7 +208,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 </div>
             </form>
         </div>
-
         <div class="card">
             <h2>Registered Application Routes</h2>
             <table>
@@ -261,7 +255,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
                 <div class="full"><button type="submit" class="btn-orange">Add Trek / Trip</button></div>
             </form>
         </div>
-
         <div class="card">
             <h2>Manage &amp; Edit Existing Treks &amp; Trips</h2>
             <table>
@@ -564,7 +557,6 @@ details summary { cursor:pointer; color:var(--accent); font-size:12px; }
     </section>
 </div>
 {% endif %}
-
 <script id="editable-files-data" type="application/json">{{ (editable_files or []) | tojson }}</script>
 <script>
 const EDITABLE_FILES = (() => {
@@ -583,8 +575,9 @@ function getCsrfToken() {
 function showTab(name, btn) {
     document.querySelectorAll(".cat-section").forEach(s => s.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.getElementById("tab-" + name).classList.add("active");
-    btn.classList.add("active");
+    const section = document.getElementById("tab-" + name);
+    if (section) section.classList.add("active");
+    if (btn) btn.classList.add("active");
 }
 function escapeHtmlAttr(str) {
     return String(str || "")
