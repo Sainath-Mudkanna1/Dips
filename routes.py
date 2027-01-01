@@ -40,45 +40,58 @@ def is_admin_authorized():
 
 
 def _ensure_declaration_table():
-    try:
-        db.session.execute(
-            text(
-                """
-                CREATE TABLE IF NOT EXISTS self_declaration (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    booking_id INTEGER NOT NULL UNIQUE,
-                    full_name VARCHAR(160) NOT NULL,
-                    address TEXT NOT NULL,
-                    phone VARCHAR(20) NOT NULL,
-                    blood_group VARCHAR(10) NOT NULL,
-                    passport_photo TEXT NOT NULL,
-                    signature_photo TEXT NOT NULL,
-                    submitted_on VARCHAR(64) NOT NULL
-                )
-                """
-            )
+    for ddl in (
+        """
+        CREATE TABLE IF NOT EXISTS self_declaration (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            booking_id INTEGER NOT NULL UNIQUE,
+            full_name VARCHAR(160) NOT NULL,
+            address TEXT NOT NULL,
+            phone VARCHAR(20) NOT NULL,
+            blood_group VARCHAR(10) NOT NULL,
+            place VARCHAR(100) DEFAULT '',
+            emergency_name VARCHAR(160) DEFAULT '',
+            emergency_relation VARCHAR(80) DEFAULT '',
+            emergency_phone VARCHAR(20) DEFAULT '',
+            passport_photo TEXT NOT NULL,
+            signature_photo TEXT NOT NULL,
+            submitted_on VARCHAR(64) NOT NULL
         )
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS self_declaration (
+            id SERIAL PRIMARY KEY,
+            booking_id INTEGER NOT NULL UNIQUE,
+            full_name VARCHAR(160) NOT NULL,
+            address TEXT NOT NULL,
+            phone VARCHAR(20) NOT NULL,
+            blood_group VARCHAR(10) NOT NULL,
+            place VARCHAR(100) DEFAULT '',
+            emergency_name VARCHAR(160) DEFAULT '',
+            emergency_relation VARCHAR(80) DEFAULT '',
+            emergency_phone VARCHAR(20) DEFAULT '',
+            passport_photo TEXT NOT NULL,
+            signature_photo TEXT NOT NULL,
+            submitted_on VARCHAR(64) NOT NULL
+        )
+        """,
+    ):
         try:
-            db.session.execute(
-                text(
-                    """
-                    CREATE TABLE IF NOT EXISTS self_declaration (
-                        id SERIAL PRIMARY KEY,
-                        booking_id INTEGER NOT NULL UNIQUE,
-                        full_name VARCHAR(160) NOT NULL,
-                        address TEXT NOT NULL,
-                        phone VARCHAR(20) NOT NULL,
-                        blood_group VARCHAR(10) NOT NULL,
-                        passport_photo TEXT NOT NULL,
-                        signature_photo TEXT NOT NULL,
-                        submitted_on VARCHAR(64) NOT NULL
-                    )
-                    """
-                )
-            )
+            db.session.execute(text(ddl))
+            db.session.commit()
+            break
+        except Exception:
+            db.session.rollback()
+
+    # Add new columns if upgrading an existing table
+    for col, col_type in (
+        ("place", "VARCHAR(100) DEFAULT ''"),
+        ("emergency_name", "VARCHAR(160) DEFAULT ''"),
+        ("emergency_relation", "VARCHAR(80) DEFAULT ''"),
+        ("emergency_phone", "VARCHAR(20) DEFAULT ''"),
+    ):
+        try:
+            db.session.execute(text(f"ALTER TABLE self_declaration ADD COLUMN {col} {col_type}"))
             db.session.commit()
         except Exception:
             db.session.rollback()
@@ -91,6 +104,7 @@ def _load_declaration(booking_id: int):
             text(
                 """
                 SELECT booking_id, full_name, address, phone, blood_group,
+                       place, emergency_name, emergency_relation, emergency_phone,
                        passport_photo, signature_photo, submitted_on
                 FROM self_declaration
                 WHERE booking_id = :bid
@@ -116,6 +130,10 @@ def _save_declaration(payload: dict):
                     address = :address,
                     phone = :phone,
                     blood_group = :blood_group,
+                    place = :place,
+                    emergency_name = :emergency_name,
+                    emergency_relation = :emergency_relation,
+                    emergency_phone = :emergency_phone,
                     passport_photo = :passport_photo,
                     signature_photo = :signature_photo,
                     submitted_on = :submitted_on
@@ -130,9 +148,11 @@ def _save_declaration(payload: dict):
                 """
                 INSERT INTO self_declaration (
                     booking_id, full_name, address, phone, blood_group,
+                    place, emergency_name, emergency_relation, emergency_phone,
                     passport_photo, signature_photo, submitted_on
                 ) VALUES (
                     :booking_id, :full_name, :address, :phone, :blood_group,
+                    :place, :emergency_name, :emergency_relation, :emergency_phone,
                     :passport_photo, :signature_photo, :submitted_on
                 )
                 """
@@ -347,6 +367,10 @@ def booking_receipt(booking_id):
 
 @main_bp.route("/declaration/<int:booking_id>", methods=["GET", "POST"])
 def self_declaration(booking_id):
+    place = (request.form.get("place") or "").strip()
+    emergency_name = (request.form.get("emergency_name") or "").strip()
+    emergency_relation = (request.form.get("emergency_relation") or "").strip()
+    emergency_phone = "".join(ch for ch in (request.form.get("emergency_phone") or "") if ch.isdigit())
     booking = db.get_or_404(Booking, booking_id)
     trek = db.get_or_404(Trek, booking.trek_id)
     batch = db.session.get(Batch, booking.batch_id) if booking.batch_id else None
@@ -382,6 +406,10 @@ def self_declaration(booking_id):
 
         if not error and (not photo_uri or not sign_uri):
             error = "Both a passport-size photo and a signature image are required."
+        
+        if not error and (not full_name or not address or len(phone) != 10 or not blood_group or not place or not emergency_name or not emergency_relation or len(emergency_phone) != 10):
+            error = "Please fill in all personal and emergency contact fields (10-digit mobile numbers)."
+
 
         if not error:
             ist_now = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %I:%M %p IST")
@@ -391,6 +419,10 @@ def self_declaration(booking_id):
                 "address": address,
                 "phone": phone,
                 "blood_group": blood_group,
+                "place": place,
+                "emergency_name": emergency_name,
+                "emergency_relation": emergency_relation,
+                "emergency_phone": emergency_phone,
                 "passport_photo": photo_uri,
                 "signature_photo": sign_uri,
                 "submitted_on": ist_now,
